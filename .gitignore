@@ -9,3 +9,9 @@ docs/.vitepress/cache/
 
 # build artefacts (Makefile: binary target)
 binary/
+
+# Rust
+target/
+
+# runtime token/pid
+axbridge-data/
