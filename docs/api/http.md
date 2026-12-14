@@ -92,16 +92,58 @@ curl -N -X POST http://127.0.0.1:8787/spawn \
   | jq -r 'select(.t=="out") | .b | @base64d'
 ```
 
+## POST /packages/list
+
+Lists installed package names. `type` is `all` (default), `user` or `system`; an unknown value is treated as
+`all`, matching the KernelSU bridge. The result is sorted and deduplicated across users.
+
+```http
+POST /packages/list
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"type":"user"}
+```
+
+```json
+["com.android.settings","com.example.app"]
+```
+
+## POST /packages/info
+
+Returns information for one or more packages. The shape follows KernelSU's `pm.getPackagesInfo`: input package
+order, one entry per UID, UIDs ascending within a package.
+
+```http
+POST /packages/info
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"packages":["com.example.app","com.example.missing"]}
+```
+
+```json
+[
+  {"packageName":"com.example.app","versionName":"1.2.3","versionCode":42,"appLabel":"Example","isSystem":false,"uid":10123,"userId":0},
+  {"packageName":"com.example.missing","error":"Package not found or inaccessible"}
+]
+```
+
+`packages` may also be a single string. At most 512 names are accepted per request. The server reads the label
+and version name from the APK, so a package that is installed but whose APK cannot be read falls back to the
+package name as its label.
+
 ## Status codes
 
 | Code | Reason |
 | --- | --- |
 | 200 | Request accepted (a failing command is still 200) |
-| 400 | Invalid JSON, empty `cmd`, or invalid `env` name |
+| 400 | Invalid JSON, empty `cmd`, invalid `env` name, or more than 512 packages |
 | 401 | Missing or wrong token |
 | 403 | Origin not in the allowlist, or a bad `Host` header |
 | 405 | Wrong method |
 | 415 | `Content-Type` is not `application/json` |
+| 502 | `pm` could not provide the package list |
 
 ## CORS
 

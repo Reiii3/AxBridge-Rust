@@ -34,6 +34,9 @@ export default { resolve: { alias: { kernelsu: "axbridge-api" } } };
 | Export | |
 | --- | --- |
 | `exec(cmd, { cwd?, env?, timeout? })` | `Promise<{ errno, stdout, stderr }>` |
+| `listPackages(type?)` | `Promise<string[]>` — `all`, `user` or `system` |
+| `getPackagesInfo(pkg)` | `Promise<PackagesInfo \| PackagesInfo[]>` — one entry per package |
+| `pm` | `{ support, version, listPackages(), getPackagesInfo() }` — one entry per uid |
 | `spawn(cmd, args?, { cwd?, env?, timeout? })` | `ChildProcess` with `stdout`/`stderr` `on("data")`, `on("exit")`, `on("error")`, `kill()` |
 | `fullScreen(enable)`, `toast(message)` | Browser stand-ins |
 | `ping()`, `setToken()`, `getToken()`, `clearToken()`, `setBaseUrl()` | Connection helpers |

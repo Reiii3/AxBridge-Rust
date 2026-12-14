@@ -12,14 +12,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"flag"
 	"io"
 	"log"
 	"net/http"
 	"os"
 	"os/exec"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -151,28 +149,44 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		doExec(w, r)
 	case "/spawn":
 		doSpawn(w, r)
+	case "/packages/list":
+		doPackagesList(w, r)
+	case "/packages/info":
+		doPackagesInfo(w, r)
 	default:
 		http.NotFound(w, r)
 	}
 }
 
-// readRequest runs the checks shared by /exec and /spawn and decodes the body.
+// readJSON runs the checks shared by every POST endpoint and decodes the body.
 // It writes the error response itself and returns false when the request is refused.
-func readRequest(w http.ResponseWriter, r *http.Request) (execReq, bool) {
-	var req execReq
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return req, false
+		return false
 	}
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		http.Error(w, "content-type must be application/json", http.StatusUnsupportedMediaType)
-		return req, false
+		return false
 	}
 	if !authed(r) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return false
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxBody)).Decode(v); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// readRequest runs the checks shared by /exec and /spawn and decodes the body.
+func readRequest(w http.ResponseWriter, r *http.Request) (execReq, bool) {
+	var req execReq
+	if !readJSON(w, r, &req) {
 		return req, false
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, maxBody)).Decode(&req); err != nil || req.Cmd == "" {
+	if req.Cmd == "" {
 		http.Error(w, "invalid json / empty cmd", http.StatusBadRequest)
 		return req, false
 	}
@@ -252,7 +266,7 @@ func doExec(w http.ResponseWriter, r *http.Request) {
 		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) // whole process group
 		<-done
 		code = 124
-		se.WriteString("\n[timeout after " + time.Duration(t*int(time.Second)).String() + "]")
+		se.WriteString("\n[timeout after " + (time.Duration(t) * time.Second).String() + "]")
 	}
 	writeJSON(w, 200, execRes{Errno: code, Stdout: so.String(), Stderr: se.String()})
 }
@@ -359,37 +373,3 @@ func doSpawn(w http.ResponseWriter, r *http.Request) {
 }
 
 func ptr[T any](v T) *T { return &v }
-
-func main() {
-	addr := flag.String("addr", "127.0.0.1:8787", "listen address (keep loopback)")
-	allow := flag.String("origins", os.Getenv("AXBRIDGE_ORIGINS"),
-		"comma-separated allowed browser origins, e.g. https://app.example.com")
-	tokFile := flag.String("token-file", "token", "where the token is stored")
-	pidFile := flag.String("pid-file", "", "write our pid here (optional)")
-	flag.Parse()
-
-	for _, o := range strings.Split(*allow, ",") {
-		if o = strings.TrimSpace(o); o != "" {
-			origins[strings.TrimRight(o, "/")] = true
-		}
-	}
-	token = loadToken(*tokFile)
-	if *pidFile != "" {
-		os.WriteFile(*pidFile, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o600)
-	}
-
-	_, port, _ := strings.Cut(*addr, ":")
-	for _, h := range []string{"127.0.0.1:" + port, "localhost:" + port} {
-		hosts[h] = true
-		origins["http://"+h] = true // the built-in test page talks to itself
-	}
-
-	log.Printf("listening on http://%s  (token in %s)  origins=%d", *addr, *tokFile, len(origins))
-	srv := &http.Server{
-		Addr:              *addr,
-		Handler:           http.HandlerFunc(handle),
-		ReadHeaderTimeout: 5 * time.Second,
-		// No global WriteTimeout: each handler sets its own deadline (spawn streams for longer).
-	}
-	log.Fatal(srv.ListenAndServe())
-}

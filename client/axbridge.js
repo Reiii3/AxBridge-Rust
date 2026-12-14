@@ -2,7 +2,7 @@
 //
 // Mirrors the `kernelsu` package, so code written for it keeps working:
 //
-//   import { exec, spawn, fullScreen, toast } from "axbridge";
+//   import { exec, spawn, fullScreen, toast, listPackages, getPackagesInfo, pm } from "axbridge";
 //
 // Extra, AxBridge only: setBaseUrl, getToken, setToken, clearToken, ping, BridgeError.
 
@@ -109,6 +109,71 @@ export async function exec(command, options = {}) {
   const res = await post("/exec", { cmd: command, cwd, env, timeout });
   return res.json();
 }
+
+// ---------------------------------------------------------------------------
+// Packages
+// ---------------------------------------------------------------------------
+
+async function requestPackageInfo(packages) {
+  const res = await post("/packages/info", { packages });
+  return res.json();
+}
+
+/**
+ * Lists installed package names. Matches kernelsu's deprecated listPackages().
+ * @param {"all" | "user" | "system"} [type="all"]
+ * @returns {Promise<string[]>} unique, sorted package names
+ */
+export async function listPackages(type = "all") {
+  const res = await post("/packages/list", { type });
+  return res.json();
+}
+
+/**
+ * Gets information for one package or an array of packages. Matches kernelsu's
+ * deprecated getPackagesInfo(): one entry per requested package, not per uid.
+ * Use pm.getPackagesInfo() for the multi-user, one-entry-per-uid result.
+ * @param {string | string[]} pkg
+ * @returns {Promise<object | object[]>}
+ */
+export async function getPackagesInfo(pkg) {
+  if (!pkg) return [];
+  const single = !Array.isArray(pkg);
+  const packages = single ? [pkg] : pkg;
+  if (packages.length === 0) return [];
+
+  const entries = await requestPackageInfo(packages);
+  const legacy = packages.map((name) => {
+    const match = entries.find((entry) => entry.packageName === name);
+    if (!match) return { packageName: name, error: "Package not found or inaccessible" };
+    if ("error" in match) return match;
+    const { userId, ...rest } = match; // legacy shape has no userId
+    return rest;
+  });
+  return single ? legacy[0] : legacy;
+}
+
+/**
+ * Multi-user package helpers, same shape as kernelsu's pm object.
+ * A package installed for several users gives one getPackagesInfo() entry per uid.
+ */
+export const pm = {
+  support: true,
+  /** pm API version implemented by AxBridge. */
+  version: 1,
+
+  /** @param {"all" | "user" | "system"} [type="all"] */
+  listPackages(type = "all") {
+    return listPackages(type);
+  },
+
+  /** @param {string[]} packages */
+  getPackagesInfo(packages) {
+    const list = Array.isArray(packages) ? packages : [packages];
+    if (list.length === 0) return Promise.resolve([]);
+    return requestPackageInfo(list);
+  },
+};
 
 // ---------------------------------------------------------------------------
 // spawn

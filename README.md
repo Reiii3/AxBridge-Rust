@@ -76,7 +76,7 @@ child.on("exit", (code) => console.log("exited", code));
 ```
 
 The client has the same shape as the [`kernelsu`](https://www.npmjs.com/package/kernelsu) package
-(`exec`, `spawn`, `fullScreen`, `toast`), so code written for it keeps working. In a Vite project you can
+(`exec`, `spawn`, `listPackages`, `getPackagesInfo`, `pm`, `fullScreen`, `toast`), so code written for it keeps working. In a Vite project you can
 point the import at AxBridge with an alias: `resolve: { alias: { kernelsu: "axbridge-api" } }`.
 
 The page must be opened **in the browser on the same device** (`127.0.0.1` is the device itself).
@@ -88,6 +88,9 @@ Safari does not allow https pages to call `http://127.0.0.1`.
 | Function | |
 | --- | --- |
 | `exec(cmd, { cwd?, env?, timeout? })` | Runs `cmd` with `sh -c`. Returns `{ errno, stdout, stderr }` (same shape as `kernelsu`'s `exec`). `timeout` in seconds (default 30, max 120). |
+| `listPackages(type?)` | Installed package names, sorted and unique. `type` is `all` (default), `user` or `system`. Same as the deprecated `kernelsu` helper. |
+| `getPackagesInfo(pkg)` | Information for one package or an array of packages. Same shape as the deprecated `kernelsu` helper: one entry per package. |
+| `pm` | Multi-user package helpers: `pm.support`, `pm.version`, `pm.listPackages(type?)` and `pm.getPackagesInfo(packages)`. A package installed for several users gives one entry per uid from `pm.getPackagesInfo`, with `userId` added. |
 | `spawn(cmd, args?, { cwd?, env?, timeout? })` | Starts a process and streams its output. Returns a `ChildProcess` with `stdout.on("data")`, `stderr.on("data")`, `on("exit", code)`, `on("error", err)` and `kill()`. With a non-empty `args` array the command runs directly (no shell); otherwise `cmd` is a shell line. `timeout` default 300 s, max 3600 s. `code` is `null` when killed or disconnected. |
 | `fullScreen(enable)` | Browser full screen (needs a user gesture). Does not throw if refused. |
 | `toast(message)` | Small message at the bottom of the page. |
@@ -96,8 +99,8 @@ Safari does not allow https pages to call `http://127.0.0.1`.
 | `setBaseUrl(url)` | Override `http://127.0.0.1:8787`. |
 | `BridgeError` | Thrown by `exec` and emitted by `spawn`. `error.code` is `network`, `unauthorized`, `forbidden` or `http`. |
 
-Not included: `listPackages`, `getPackagesInfo`, `exit`, `moduleInfo`, `enableEdgeToEdge` (they need the AxManager WebView).
-Use `exec("pm list packages -3")` for package lists.
+Not included: `exit`, `moduleInfo`, `enableEdgeToEdge` (they need the AxManager WebView). Package info is built in;
+the server queries `pm`, reads the APK for the label and version name, and supports multiple Android users.
 
 ### HTTP API
 
@@ -114,10 +117,23 @@ POST /spawn                       same headers; extra field "args":["-l"] (runs 
      {"t":"out","b":"<base64>"}   stdout chunk
      {"t":"err","b":"<base64>"}   stderr chunk
      {"t":"exit","code":0}        always the last line
+
+POST /packages/list               {"type":"user"}   type: all | user | system
+                                  -> ["com.example.app", …]   sorted, unique
+
+POST /packages/info               {"packages":["com.example.app"]}
+                                  -> [{"packageName":"com.example.app","versionName":"1.2.3",
+                                       "versionCode":42,"appLabel":"Example","isSystem":false,
+                                       "uid":10123,"userId":0}, …]
 ```
 `errno` / `code` is the exit code; `124` means the command timed out. Closing the connection kills the process
 (and everything it started). `timeout` defaults: `/exec` 30 s (max 120), `/spawn` 300 s (max 3600).
 Chunks are base64 so characters split across reads survive; the client decodes them for you.
+
+Package info follows the KernelSU `pm` contract: input order, one entry per uid, uids ascending within a package.
+A package that is not installed gives `{"packageName":"…","error":"Package not found or inaccessible"}`. The
+server reads the label and version name from the APK, so it works from a normal browser tab without the AxManager
+WebView. `/packages/info` accepts at most 512 package names per request.
 
 ## Files on the device
 

@@ -76,7 +76,7 @@ child.on("exit", (code) => console.log("selesai", code));
 ```
 
 Bentuk client sama dengan paket [`kernelsu`](https://www.npmjs.com/package/kernelsu)
-(`exec`, `spawn`, `fullScreen`, `toast`), jadi kode yang ditulis untuknya tetap jalan. Di project Vite, arahkan
+(`exec`, `spawn`, `listPackages`, `getPackagesInfo`, `pm`, `fullScreen`, `toast`), jadi kode yang ditulis untuknya tetap jalan. Di project Vite, arahkan
 import ke AxBridge lewat alias: `resolve: { alias: { kernelsu: "axbridge-api" } }`.
 
 Halaman harus dibuka **di browser pada perangkat yang sama** (`127.0.0.1` adalah perangkat itu sendiri).
@@ -88,6 +88,9 @@ Safari tidak mengizinkan halaman https memanggil `http://127.0.0.1`.
 | Fungsi | |
 | --- | --- |
 | `exec(cmd, { cwd?, env?, timeout? })` | Menjalankan `cmd` dengan `sh -c`. Mengembalikan `{ errno, stdout, stderr }` (bentuk sama dengan `exec` di `kernelsu`). `timeout` dalam detik (default 30, maks 120). |
+| `listPackages(type?)` | Nama paket yang terpasang, terurut dan unik. `type` adalah `all` (default), `user`, atau `system`. Sama dengan helper `kernelsu` yang sudah deprecated. |
+| `getPackagesInfo(pkg)` | Info satu paket atau array paket. Bentuknya sama dengan helper `kernelsu` yang sudah deprecated: satu entri per paket. |
+| `pm` | Helper paket multi-user: `pm.support`, `pm.version`, `pm.listPackages(type?)`, dan `pm.getPackagesInfo(packages)`. Paket yang terpasang di beberapa user menghasilkan satu entri per uid dari `pm.getPackagesInfo`, ditambah `userId`. |
 | `spawn(cmd, args?, { cwd?, env?, timeout? })` | Menjalankan proses dan mengalirkan outputnya. Mengembalikan `ChildProcess` dengan `stdout.on("data")`, `stderr.on("data")`, `on("exit", code)`, `on("error", err)`, dan `kill()`. Kalau `args` berisi, perintah dijalankan langsung (tanpa shell); kalau tidak, `cmd` dianggap baris shell. `timeout` default 300 dtk, maks 3600 dtk. `code` bernilai `null` kalau di-kill atau koneksi putus. |
 | `fullScreen(enable)` | Layar penuh browser (butuh interaksi pengguna). Tidak melempar error kalau ditolak. |
 | `toast(message)` | Pesan kecil di bagian bawah halaman. |
@@ -96,8 +99,8 @@ Safari tidak mengizinkan halaman https memanggil `http://127.0.0.1`.
 | `setBaseUrl(url)` | Ganti `http://127.0.0.1:8787`. |
 | `BridgeError` | Dilempar oleh `exec` dan di-emit oleh `spawn`. `error.code` berisi `network`, `unauthorized`, `forbidden`, atau `http`. |
 
-Tidak ada: `listPackages`, `getPackagesInfo`, `exit`, `moduleInfo`, `enableEdgeToEdge` (butuh WebView AxManager).
-Untuk daftar paket pakai `exec("pm list packages -3")`.
+Tidak ada: `exit`, `moduleInfo`, `enableEdgeToEdge` (butuh WebView AxManager). Info paket sudah tersedia; server
+memanggil `pm`, membaca APK untuk label dan nama versi, dan mendukung beberapa user Android.
 
 ### API HTTP
 
@@ -114,10 +117,23 @@ POST /spawn                       header sama; field tambahan "args":["-l"] (cmd
      {"t":"out","b":"<base64>"}   potongan stdout
      {"t":"err","b":"<base64>"}   potongan stderr
      {"t":"exit","code":0}        selalu baris terakhir
+
+POST /packages/list               {"type":"user"}   type: all | user | system
+                                  -> ["com.example.app", …]   terurut, unik
+
+POST /packages/info               {"packages":["com.example.app"]}
+                                  -> [{"packageName":"com.example.app","versionName":"1.2.3",
+                                       "versionCode":42,"appLabel":"Example","isSystem":false,
+                                       "uid":10123,"userId":0}, …]
 ```
 `errno` / `code` adalah exit code; `124` berarti kena timeout. Menutup koneksi akan mematikan proses (beserta
 semua anaknya). Default `timeout`: `/exec` 30 dtk (maks 120), `/spawn` 300 dtk (maks 3600).
 Potongan memakai base64 supaya karakter yang terbelah antar pembacaan tetap utuh; client yang mendekodenya.
+
+Info paket mengikuti kontrak `pm` KernelSU: urutan input, satu entri per uid, uid menaik dalam satu paket. Paket
+yang tidak terpasang menghasilkan `{"packageName":"…","error":"Package not found or inaccessible"}`. Server
+membaca label dan nama versi dari APK, jadi tetap jalan dari tab browser biasa tanpa WebView AxManager.
+`/packages/info` menerima maksimal 512 nama paket per request.
 
 ## File di perangkat
 

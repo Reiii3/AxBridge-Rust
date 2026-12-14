@@ -4,6 +4,38 @@ export interface ExecResult {
   stderr: string;
 }
 
+export type PackageType = "all" | "user" | "system";
+
+/** One package for one Android user. */
+export interface PackagesInfo {
+  packageName: string;
+  versionName: string;
+  versionCode: number;
+  appLabel: string;
+  isSystem: boolean | null;
+  uid: number | null;
+}
+
+/** Returned for a package that cannot be resolved. */
+export interface PackageInfoError {
+  packageName: string;
+  error: string;
+}
+
+/** The pm API adds the user id that owns the uid. */
+export interface PackageInfoPerUid extends PackagesInfo {
+  userId: number | null;
+}
+
+export interface Pm {
+  /** AxBridge always provides the package endpoints. */
+  readonly support: boolean;
+  /** pm API version implemented by AxBridge. */
+  readonly version: number;
+  listPackages(type?: PackageType): Promise<string[]>;
+  getPackagesInfo(packages: string[]): Promise<Array<PackageInfoPerUid | PackageInfoError>>;
+}
+
 export interface ExecOptions {
   cwd?: string;
   env?: Record<string, string>;
@@ -39,6 +71,10 @@ export interface ChildProcess {
 }
 
 export function exec(command: string, options?: ExecOptions): Promise<ExecResult>;
+export function listPackages(type?: PackageType): Promise<string[]>;
+export function getPackagesInfo(pkg: string): Promise<PackagesInfo | PackageInfoError>;
+export function getPackagesInfo(pkg: string[]): Promise<Array<PackagesInfo | PackageInfoError>>;
+export const pm: Pm;
 export function spawn(command: string, args?: string[], options?: SpawnOptions): ChildProcess;
 export function spawn(command: string, options?: SpawnOptions): ChildProcess;
 export function fullScreen(enable: boolean): Promise<void>;

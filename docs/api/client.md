@@ -5,7 +5,7 @@ npm i axbridge-api
 ```
 
 ```js
-import { exec, spawn, fullScreen, toast, ping, setToken } from "axbridge-api";
+import { exec, spawn, listPackages, getPackagesInfo, pm, fullScreen, toast, ping, setToken } from "axbridge-api";
 ```
 
 The package is ESM only, has no dependencies and ships its own TypeScript types.
@@ -30,6 +30,78 @@ if (errno === 0) console.log(stdout);
 - `errno` is the exit code. `124` means the command timed out.
 - A command that fails still **resolves**. Only a bridge problem rejects (see [BridgeError](#bridgeerror)).
 - `env` sets environment variables for this command. Names must match `[A-Za-z_][A-Za-z0-9_]*`.
+
+## Packages
+
+The package helpers match the `kernelsu` package. Unlike the WebView API, they work from any browser tab: the
+AxBridge server queries `pm` and reads the APK with root/shell permissions.
+
+### listPackages
+
+```ts
+listPackages(type?: "all" | "user" | "system"): Promise<string[]>
+```
+
+Lists installed package names, sorted and unique. `all` is the default.
+
+```js
+const userApps = await listPackages("user");
+const systemApps = await listPackages("system");
+```
+
+### getPackagesInfo
+
+```ts
+getPackagesInfo(pkg: string): Promise<PackagesInfo | PackageInfoError>
+getPackagesInfo(pkg: string[]): Promise<Array<PackagesInfo | PackageInfoError>>
+```
+
+Returns one entry per requested package. This is the legacy shape, without `userId`.
+
+```js
+const info = await getPackagesInfo("com.android.settings");
+const infos = await getPackagesInfo(["com.android.settings", "com.example.app"]);
+```
+
+| Field | |
+| --- | --- |
+| `packageName` | Package name |
+| `versionName` | Version name, or an empty string if it cannot be read |
+| `versionCode` | Version code |
+| `appLabel` | User-visible app label, falling back to the package name |
+| `isSystem` | `boolean` or `null` |
+| `uid` | UID or `null` |
+
+A missing package gives `{ packageName, error }`.
+
+### pm
+
+```ts
+pm.support   // true
+pm.version   // 1
+
+pm.listPackages(type?: "all" | "user" | "system"): Promise<string[]>
+pm.getPackagesInfo(packages: string[]): Promise<Array<PackageInfoPerUid | PackageInfoError>>
+```
+
+Multi-user aware, like KernelSU's `pm` object. A package installed for several users is listed once by
+`pm.listPackages`, and `pm.getPackagesInfo` gives one entry per UID, in input order with UIDs ascending:
+
+```js
+import { pm } from "axbridge-api";
+
+if (pm.support) {
+  const packages = await pm.listPackages("user");
+  const infos = await pm.getPackagesInfo(["com.android.settings", "com.example.app"]);
+
+  for (const info of infos) {
+    if (info.error) console.warn(info.packageName, info.error);
+    else console.log(info.appLabel, info.uid, info.userId);
+  }
+}
+```
+
+`PackageInfoPerUid` has the same fields as `PackagesInfo` plus `userId` (`uid / 100000`).
 
 ## spawn
 
