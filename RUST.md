@@ -12,8 +12,8 @@ Implementasi Go terakhir disimpan sebagai baseline dan diberi tag **`go-final`**
 | `POST /spawn` | selesai (NDJSON base64, timeout 300 s / max 3600 s, 16 MiB) |
 | `POST /packages/list` | berjalan; multi-user masih `--user 0` |
 | `POST /packages/info` | minimal: `pm list` + `pm dump`, label = package name |
-| CLI `serve` / `token` | selesai |
-| CLI `start` / `stop` / `restart` / `status` / `url` | **TODO** (lihat `server/cli.go`) |
+| CLI `serve` / `start` / `stop` / `restart` / `status` / `token` / `url` | selesai |
+| CLI daemon | selesai |
 | Test page bawaan | belum diport |
 | APK label/version reader | **TODO** (Go memakai `androidbinary`) |
 
@@ -38,5 +38,5 @@ Token bisa juga lewat `AXBRIDGE_TOKEN`, atau dicetak/dibuat dengan
 - Kode Go tetap ada di `server/` sebagai referensi. Jangan hapus sebelum
   endpoint Rust mencapai parity dan lolos test yang sama.
 - Binary Go lama tidak di-commit ulang; `binary/` masuk `.gitignore`.
-- Untuk build ARM 32-bit nanti, siapkan target `armv7-linux-androideabi`
+- Untuk build ARM 32-bit, CI memakai target `armv7-linux-androideabi`
   (di Termux hanya target aarch64 yang terpasang secara default).
