@@ -8,7 +8,7 @@ Implementasi Go terakhir disimpan sebagai baseline dan diberi tag **`go-final`**
 | Bagian | Status |
 | --- | --- |
 | `GET /health` | selesai |
-| `GET /`, `GET /index.html` | selesai (test page dari `go-final:server/index.html`, `include_str!`) |
+| `GET /`, `GET /index.html` | selesai (test page Material 3, `include_str!`): playground 5 endpoint + contoh API curl/fetch/`axbridge-api`, referensi status & limit |
 | `POST /exec` | selesai (batas 1 MiB/stream, timeout 30 s / max 120 s) |
 | `POST /spawn` | selesai (NDJSON base64, timeout 300 s / max 3600 s, 16 MiB) |
 | `POST /packages/list` | selesai (multi-user via `pm list users`, filter `system`/`user`/all) |
@@ -18,7 +18,7 @@ Implementasi Go terakhir disimpan sebagai baseline dan diberi tag **`go-final`**
 | Client `axbridge-api` | kompatibel protokol; metadata/docs disinkron ke `npm-v1.0.1` |
 
 Kontrak HTTP mengikuti `docs/api/http.md` dan perilaku referensi di tag `go-final`.
-`cargo test` menjalankan 15 unit test (keamanan request, env/timeout, parsing `pm`, locale, multi-user, CLI).
+`cargo test` menjalankan 16 unit test (keamanan request, env/timeout, allowed self-origin untuk test page, parsing `pm`, locale, multi-user, CLI).
 
 ## Build
 

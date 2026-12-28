@@ -28,6 +28,8 @@ impl Config {
             format!("localhost:{port}"),
             format!("[::1]:{port}"),
         ] {
+            // The built-in test page talks to itself, matching Go's CLI.
+            allowed.insert(format!("http://{host}"));
             hosts.insert(host);
         }
 
@@ -79,4 +81,27 @@ fn random_hex(bytes: usize) -> io::Result<String> {
         out.push_str(&format!("{byte:02x}"));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allows_builtin_test_page_origin() {
+        let path = std::env::temp_dir().join(format!(
+            "axbridge-config-test-{}.token",
+            std::process::id()
+        ));
+        let _ = fs::remove_file(&path);
+        let addr = "127.0.0.1:8787".parse().unwrap();
+        let cfg = Config::load(addr, "https://app.example.com", &path).unwrap();
+        let _ = fs::remove_file(&path);
+        assert!(cfg.hosts.contains("127.0.0.1:8787"));
+        assert!(cfg.origins.contains("http://127.0.0.1:8787"));
+        assert!(cfg.origins.contains("http://localhost:8787"));
+        assert!(cfg.origins.contains("http://[::1]:8787"));
+        assert!(cfg.origins.contains("https://app.example.com"));
+        assert_eq!(cfg.origins.len(), 4);
+    }
 }

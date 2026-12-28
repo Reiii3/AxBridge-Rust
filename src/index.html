@@ -1,46 +1,772 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AxBridge test</title>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AxBridge — HTTP Tester &amp; API Examples</title>
 <style>
-:root{color-scheme:dark light}
-body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:16px;max-width:720px;margin-inline:auto;background:#101418;color:#e6e9ec}
-h1{font-size:20px;margin:0 0 4px}.sub{opacity:.7;margin:0 0 16px}
-label{display:block;font-size:12px;opacity:.7;margin:12px 0 4px}
-input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #3a4550;background:#18202a;color:inherit}
-input{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace}
-button{background:#3ddc84;color:#06210f;border:0;font-weight:600;margin-top:10px}
-pre{background:#0a0d10;border:1px solid #2a333c;border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;min-height:120px;font-size:13px}
-.ok{color:#3ddc84}.bad{color:#ff6b6b}.err{color:#ffb86b}
-</style></head><body>
-<h1>AxBridge</h1><p class="sub">Browser → shell AxManager. <span id="st">checking…</span></p>
-<label>Token</label><input id="tok" autocomplete="off" spellcheck="false" placeholder="paste token">
-<label>Command</label><input id="cmd" value="getprop ro.product.model" autocomplete="off" spellcheck="false">
-<button id="run">Run</button>
-<pre id="out">—</pre>
+/* ---------- Material 3 design tokens (offline, no external fonts/CDN) ---------- */
+:root{
+  --font:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --md-sys-color-primary:#6750a4;
+  --md-sys-color-on-primary:#fff;
+  --md-sys-color-primary-container:#eaddff;
+  --md-sys-color-on-primary-container:#21005d;
+  --md-sys-color-secondary-container:#e8def8;
+  --md-sys-color-on-secondary-container:#1d192b;
+  --md-sys-color-tertiary-container:#ffd8e4;
+  --md-sys-color-on-tertiary-container:#31111d;
+  --md-sys-color-surface:#fef7ff;
+  --md-sys-color-surface-dim:#ded8e1;
+  --md-sys-color-surface-container-lowest:#fff;
+  --md-sys-color-surface-container-low:#f7f2fa;
+  --md-sys-color-surface-container:#f3edf7;
+  --md-sys-color-surface-container-high:#ece6f0;
+  --md-sys-color-surface-container-highest:#e6e0e9;
+  --md-sys-color-on-surface:#1d1b20;
+  --md-sys-color-on-surface-variant:#49454f;
+  --md-sys-color-outline:#79747e;
+  --md-sys-color-outline-variant:#cac4d0;
+  --md-sys-color-inverse-surface:#322f35;
+  --md-sys-color-inverse-on-surface:#f5eff7;
+  --md-sys-color-error:#b3261e;
+  --md-sys-color-error-container:#f9dedc;
+  --md-sys-color-on-error-container:#410e0b;
+  --md-sys-color-success:#1b6e3a;
+  --md-sys-color-success-container:#d7f3df;
+  --md-sys-color-code-bg:#f7f2fa;
+  --md-sys-shape-corner-small:8px;
+  --md-sys-shape-corner-medium:12px;
+  --md-sys-shape-corner-large:16px;
+  --md-sys-shape-corner-large2:24px;
+  --md-sys-shape-corner-full:9999px;
+  --md-sys-elevation-1:0 1px 2px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.06);
+  --md-sys-elevation-2:0 2px 6px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.07);
+  --md-sys-elevation-3:0 4px 12px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --md-sys-color-primary:#d0bcff;
+    --md-sys-color-on-primary:#381e72;
+    --md-sys-color-primary-container:#4f378b;
+    --md-sys-color-on-primary-container:#eaddff;
+    --md-sys-color-secondary-container:#4a4458;
+    --md-sys-color-on-secondary-container:#e8def8;
+    --md-sys-color-tertiary-container:#633b48;
+    --md-sys-color-on-tertiary-container:#ffd8e4;
+    --md-sys-color-surface:#141218;
+    --md-sys-color-surface-dim:#0f0d13;
+    --md-sys-color-surface-container-lowest:#0f0d13;
+    --md-sys-color-surface-container-low:#1d1b20;
+    --md-sys-color-surface-container:#211f26;
+    --md-sys-color-surface-container-high:#2b2930;
+    --md-sys-color-surface-container-highest:#36343b;
+    --md-sys-color-on-surface:#e6e0e9;
+    --md-sys-color-on-surface-variant:#cac4d0;
+    --md-sys-color-outline:#938f99;
+    --md-sys-color-outline-variant:#49454f;
+    --md-sys-color-inverse-surface:#e6e0e9;
+    --md-sys-color-inverse-on-surface:#322f35;
+    --md-sys-color-error:#f2b8b5;
+    --md-sys-color-error-container:#8c1d18;
+    --md-sys-color-on-error-container:#f9dedc;
+    --md-sys-color-success:#7ee2a8;
+    --md-sys-color-success-container:#1a5c35;
+    --md-sys-color-code-bg:#1d1b20;
+  }
+}
+:root[data-theme="dark"]{
+  --md-sys-color-primary:#d0bcff;
+  --md-sys-color-on-primary:#381e72;
+  --md-sys-color-primary-container:#4f378b;
+  --md-sys-color-on-primary-container:#eaddff;
+  --md-sys-color-secondary-container:#4a4458;
+  --md-sys-color-on-secondary-container:#e8def8;
+  --md-sys-color-tertiary-container:#633b48;
+  --md-sys-color-on-tertiary-container:#ffd8e4;
+  --md-sys-color-surface:#141218;
+  --md-sys-color-surface-dim:#0f0d13;
+  --md-sys-color-surface-container-lowest:#0f0d13;
+  --md-sys-color-surface-container-low:#1d1b20;
+  --md-sys-color-surface-container:#211f26;
+  --md-sys-color-surface-container-high:#2b2930;
+  --md-sys-color-surface-container-highest:#36343b;
+  --md-sys-color-on-surface:#e6e0e9;
+  --md-sys-color-on-surface-variant:#cac4d0;
+  --md-sys-color-outline:#938f99;
+  --md-sys-color-outline-variant:#49454f;
+  --md-sys-color-inverse-surface:#e6e0e9;
+  --md-sys-color-inverse-on-surface:#322f35;
+  --md-sys-color-error:#f2b8b5;
+  --md-sys-color-error-container:#8c1d18;
+  --md-sys-color-on-error-container:#f9dedc;
+  --md-sys-color-success:#7ee2a8;
+  --md-sys-color-success-container:#1a5c35;
+  --md-sys-color-code-bg:#1d1b20;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--md-sys-color-surface)}
+body{
+  margin:0;font-family:var(--font);font-size:14px;line-height:1.5;
+  background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+code,pre,.mono{font-family:var(--mono)}
+
+/* ---------- Top app bar ---------- */
+.top-app-bar{
+  position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;
+  min-height:72px;padding:12px 24px;
+  background:var(--md-sys-color-surface-container);
+  border-bottom:1px solid var(--md-sys-color-outline-variant);
+}
+.brand-mark{
+  width:40px;height:40px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;
+  background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
+}
+.brand-mark svg{width:22px;height:22px}
+.brand-title{font-size:22px;font-weight:500;letter-spacing:-.01em;line-height:1.2}
+.brand-sub{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+.spacer{flex:1}
+.status-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
+  font-size:12px;font-weight:500;white-space:nowrap;
+}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--md-sys-color-outline)}
+.status-chip.online .status-dot{background:var(--md-sys-color-success)}
+.status-chip.offline{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+.status-chip.offline .status-dot{background:var(--md-sys-color-error)}
+
+/* ---------- Buttons ---------- */
+.icon-btn{
+  width:40px;height:40px;border:0;border-radius:50%;background:transparent;
+  display:grid;place-items:center;color:var(--md-sys-color-on-surface-variant);
+  transition:background .15s;
+}
+.icon-btn:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent)}
+.icon-btn svg{width:20px;height:20px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:0 20px;border:0;border-radius:var(--md-sys-shape-corner-full);
+  font-weight:500;font-size:14px;letter-spacing:.01em;white-space:nowrap;
+  transition:box-shadow .15s,background .15s,transform .1s;
+}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:0 0 auto}
+.btn-filled{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);box-shadow:var(--md-sys-elevation-1)}
+.btn-filled:hover:not(:disabled){box-shadow:var(--md-sys-elevation-2)}
+.btn-tonal{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.btn-outlined{border:1px solid var(--md-sys-color-outline);background:transparent;color:var(--md-sys-color-primary)}
+.btn-text{background:transparent;color:var(--md-sys-color-primary);padding:0 12px}
+.btn-text:hover{background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent)}
+.btn-danger{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+
+/* ---------- Layout & cards ---------- */
+main{max-width:1040px;margin:0 auto;padding:20px 24px 72px}
+.card{
+  background:var(--md-sys-color-surface-container-low);
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-large);
+  padding:20px;box-shadow:var(--md-sys-elevation-1);
+}
+.card+.card{margin-top:16px}
+.card-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500;margin:0 0 4px}
+.card-title svg{width:20px;height:20px;color:var(--md-sys-color-primary);flex:0 0 auto}
+.card-sub{margin:0 0 16px;font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+
+/* ---------- Tabs (MD3 primary tabs) ---------- */
+.tabs{
+  display:flex;gap:4px;margin:20px 0 16px;
+  border-bottom:1px solid var(--md-sys-color-surface-container-highest);
+  overflow-x:auto;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  position:relative;flex:1 0 auto;min-width:120px;min-height:48px;padding:0 16px;
+  border:0;background:transparent;color:var(--md-sys-color-on-surface-variant);
+  font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.tab svg{width:18px;height:18px}
+.tab:hover{background:color-mix(in srgb,var(--md-sys-color-primary) 6%,transparent)}
+.tab[aria-selected="true"]{color:var(--md-sys-color-primary)}
+.tab[aria-selected="true"]::after{
+  content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;
+  border-radius:3px 3px 0 0;background:var(--md-sys-color-primary);
+}
+.panel[hidden]{display:none}
+
+/* ---------- Outlined text fields ---------- */
+.field{position:relative;margin-top:14px}
+.field label{
+  position:absolute;left:12px;top:-8px;padding:0 4px;font-size:11px;font-weight:500;
+  background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface-variant);
+  pointer-events:none;z-index:1;
+}
+.field:focus-within label{color:var(--md-sys-color-primary)}
+.field input,.field textarea{
+  width:100%;padding:12px 14px;border:1px solid var(--md-sys-color-outline);
+  border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-surface-container-lowest);
+  color:var(--md-sys-color-on-surface);outline:none;transition:border-color .15s,border-width .15s;
+}
+.field input:focus,.field textarea:focus{border:2px solid var(--md-sys-color-primary);padding:11px 13px}
+.field textarea{resize:vertical;min-height:120px;font-family:var(--mono);font-size:13px;line-height:1.55}
+.field .field-end{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+}
+.field input.has-end{padding-right:48px}
+.helper{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin:6px 2px 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.row.end{justify-content:flex-end}
+.grow{flex:1;min-width:180px}
+
+/* ---------- Segmented buttons & chips ---------- */
+.segmented{
+  display:inline-flex;flex-wrap:wrap;border:1px solid var(--md-sys-color-outline);
+  border-radius:var(--md-sys-shape-corner-full);overflow:hidden;
+}
+.segmented button{
+  border:0;border-right:1px solid var(--md-sys-color-outline-variant);
+  background:transparent;color:var(--md-sys-color-on-surface);
+  min-height:40px;padding:0 16px;font-weight:500;font-size:13px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.segmented button:last-child{border-right:0}
+.segmented button[aria-pressed="true"]{
+  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
+}
+.segmented button svg{width:15px;height:15px;display:none}
+.segmented button[aria-pressed="true"] svg{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-surface-container-lowest);
+  color:var(--md-sys-color-on-surface-variant);font-size:12px;font-weight:500;
+}
+.chip:hover{border-color:var(--md-sys-color-outline);color:var(--md-sys-color-primary)}
+
+/* ---------- Response area ---------- */
+.response-head{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 8px;
+  font-size:13px;font-weight:500;
+}
+.badge{
+  padding:3px 10px;border-radius:var(--md-sys-shape-corner-full);font-size:11px;font-weight:600;
+  background:var(--md-sys-color-success-container);color:var(--md-sys-color-success);
+}
+.badge.err{background:var(--md-sys-color-error-container);color:var(--md-sys-color-error)}
+.badge.muted{background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant)}
+pre.output{
+  margin:0;padding:14px 16px;min-height:120px;max-height:460px;overflow:auto;
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-medium);
+  background:var(--md-sys-color-code-bg);color:var(--md-sys-color-on-surface);
+  font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;
+}
+pre.output .line-err{color:var(--md-sys-color-error)}
+pre.output .line-exit{color:var(--md-sys-color-success);font-weight:600}
+
+/* ---------- Code examples ---------- */
+.example{margin-top:16px}
+.example-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.example-title{font-size:14px;font-weight:500;flex:1}
+.lang{
+  font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 8px;border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container);
+}
+.copy-btn{
+  border:0;background:transparent;color:var(--md-sys-color-primary);font-size:12px;font-weight:500;
+  padding:4px 8px;border-radius:var(--md-sys-shape-corner-small);
+}
+.copy-btn:hover{background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent)}
+pre.code{
+  margin:0;padding:14px 16px;overflow-x:auto;border-radius:var(--md-sys-shape-corner-medium);
+  background:var(--md-sys-color-surface-container-highest);
+  border:1px solid var(--md-sys-color-outline-variant);
+  font-size:12.5px;line-height:1.6;
+}
+.note{
+  margin:14px 0 0;padding:12px 14px;border-radius:var(--md-sys-shape-corner-medium);
+  background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
+  font-size:12.5px;
+}
+.note code{background:color-mix(in srgb,currentColor 10%,transparent);padding:1px 5px;border-radius:4px}
+
+/* ---------- Tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium)}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+th,td{padding:10px 14px;border-bottom:1px solid var(--md-sys-color-outline-variant);vertical-align:top}
+th{background:var(--md-sys-color-surface-container-high);font-weight:600;font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+tr:last-child td{border-bottom:0}
+td code{background:var(--md-sys-color-surface-container-highest);padding:1px 5px;border-radius:4px;font-size:12px}
+
+/* ---------- Snackbar & spinner ---------- */
+.snackbar{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);
+  padding:12px 18px;border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);
+  box-shadow:var(--md-sys-elevation-3);font-size:13px;z-index:50;
+  transition:transform .22s ease;max-width:calc(100vw - 32px);
+}
+.snackbar.show{transform:translate(-50%,0)}
+.spinner{
+  width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite;display:none;
+}
+.spinner.on{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{margin-top:28px;text-align:center;font-size:11px;color:var(--md-sys-color-on-surface-variant)}
+@media (max-width:600px){
+  .top-app-bar{padding:10px 14px;min-height:64px;gap:10px}
+  .brand-title{font-size:18px}.brand-sub{display:none}
+  main{padding:14px 12px 64px}
+  .card{padding:16px}
+  .tab{min-width:104px;padding:0 10px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header class="top-app-bar">
+  <div class="brand-mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2 4 14h6l-1 8 11-12h-6l1-8z"/></svg>
+  </div>
+  <div>
+    <div class="brand-title">AxBridge</div>
+    <div class="brand-sub">Local HTTP bridge for AxManager · Rust</div>
+  </div>
+  <div class="spacer"></div>
+  <span id="status" class="status-chip" role="status"><span class="status-dot"></span><span id="statusText">checking…</span></span>
+  <button id="themeBtn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle dark theme">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- Token card -->
+  <section class="card" aria-labelledby="tokenTitle">
+    <h2 id="tokenTitle" class="card-title">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 5a2 2 0 0 1 1 3.7V19h-2v-.3A2 2 0 0 1 12 15z"/></svg>
+      Bearer token
+    </h2>
+    <p class="card-sub">Semua endpoint kecuali <code>/health</code> butuh token ini. Otomatis terisi dari <code>#token=…</code> dan disimpan di browser.</p>
+    <div class="field">
+      <label for="tok">Authorization token</label>
+      <input id="tok" class="mono has-end" type="password" autocomplete="off" spellcheck="false" placeholder="paste token dari axbridge token">
+      <button id="tokVis" class="icon-btn field-end" type="button" title="Show/hide token" aria-label="Show token">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C6.5 4.5 2.7 8.2 1 12c1.7 3.8 5.5 7.5 11 7.5s9.3-3.7 11-7.5c-1.7-3.8-5.5-7.5-11-7.5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
+      </button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="saveTok" class="btn btn-tonal" type="button">Save token</button>
+      <button id="clearTok" class="btn btn-text" type="button">Clear</button>
+      <span id="tokHint" class="helper" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- Tabs -->
+  <div class="tabs" role="tablist" aria-label="AxBridge sections">
+    <button class="tab" role="tab" id="tab-try" aria-controls="panel-try" aria-selected="true" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+      Try it
+    </button>
+    <button class="tab" role="tab" id="tab-examples" aria-controls="panel-examples" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+      API examples
+    </button>
+    <button class="tab" role="tab" id="tab-ref" aria-controls="panel-ref" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      Reference
+    </button>
+  </div>
+
+  <!-- Tab 1: interactive playground -->
+  <section class="panel" id="panel-try" role="tabpanel" aria-labelledby="tab-try">
+    <div class="card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        Request playground
+      </h2>
+      <p class="card-sub">Pilih endpoint, isi body JSON, lalu kirim. Semua request dikirim ke server yang sama dengan halaman ini.</p>
+      <div class="segmented" role="group" aria-label="Endpoint">
+        <button type="button" data-ep="/exec" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 16.2-4.2-4.2L3.4 13.4 9 19l12-12-1.4-1.4z"/></svg>/exec</button>
+        <button type="button" data-ep="/spawn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 16.2-4.2-4.2L3.4 13.4 9 19l12-12-1.4-1.4z"/></svg>/spawn</button>
+        <button type="button" data-ep="/packages/list" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 16.2-4.2-4.2L3.4 13.4 9 19l12-12-1.4-1.4z"/></svg>/packages/list</button>
+        <button type="button" data-ep="/packages/info" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 16.2-4.2-4.2L3.4 13.4 9 19l12-12-1.4-1.4z"/></svg>/packages/info</button>
+      </div>
+      <div class="chips" id="presets" aria-label="Contoh body"></div>
+      <div class="field">
+        <label for="body">JSON body</label>
+        <textarea id="body" spellcheck="false" aria-describedby="bodyHelp">{"cmd":"getprop ro.product.model"}</textarea>
+      </div>
+      <p id="bodyHelp" class="helper"></p>
+      <div class="row" style="margin-top:16px">
+        <button id="send" class="btn btn-filled" type="button"><span id="spinner" class="spinner"></span><span id="sendLabel">Send request</span></button>
+        <button id="cancel" class="btn btn-danger" type="button" hidden>Cancel &amp; kill</button>
+        <div class="spacer"></div>
+        <button id="copyOut" class="btn btn-outlined" type="button">Copy output</button>
+        <button id="clearOut" class="btn btn-text" type="button">Clear</button>
+      </div>
+      <div class="response-head">
+        <span id="httpBadge" class="badge muted">not sent</span>
+        <span id="meta" class="helper" style="margin:0"></span>
+      </div>
+      <pre id="out" class="output" aria-live="polite">—</pre>
+    </div>
+  </section>
+
+  <!-- Tab 2: developer examples -->
+  <section class="panel" id="panel-examples" role="tabpanel" aria-labelledby="tab-examples" hidden>
+    <div class="card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+        Pakai dari mana saja
+      </h2>
+      <p class="card-sub">AxBridge adalah HTTP biasa di <code>http://127.0.0.1:8787</code>. Tidak perlu library khusus; curl, fetch, atau client npm <code>axbridge-api</code> semuanya bekerja.</p>
+      <div class="note">Semua request (kecuali <code>GET /health</code>) wajib mengirim <code>Authorization: Bearer &lt;token&gt;</code> dan <code>Content-Type: application/json</code>. Browser juga wajib memiliki <code>Origin</code> yang terdaftar di allowlist; curl/script non-browser tidak mengirim Origin sehingga cukup memakai token.</div>
+
+      <div class="example">
+        <div class="example-head"><span class="example-title">1. Cek server &amp; jalankan perintah (<code>/exec</code>)</span><span class="lang">sh</span><button class="copy-btn" type="button" data-copy="ex1">Copy</button></div>
+        <pre class="code" id="ex1">TOKEN=$(cat "$AXERONDIR/axbridge/token")
+
+curl -s http://127.0.0.1:8787/health
+# {"ok":true}
+
+curl -s -X POST http://127.0.0.1:8787/exec \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"cmd":"echo hi; echo oops >&amp;2; exit 3"}'
+# {"errno":3,"stdout":"hi\n","stderr":"oops\n"}</pre>
+      </div>
+
+      <div class="example">
+        <div class="example-head"><span class="example-title">2. Streaming output + kill saat koneksi ditutup (<code>/spawn</code>)</span><span class="lang">sh</span><button class="copy-btn" type="button" data-copy="ex2">Copy</button></div>
+        <pre class="code" id="ex2">curl -N -X POST http://127.0.0.1:8787/spawn \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"cmd":"sh","args":["-c","echo one; sleep 1; echo two"]}' \
+  | jq -r 'select(.t=="out") | .b | @base64d'
+
+# Respons NDJSON: {"t":"out","b":"..."} / {"t":"err","b":"..."} / {"t":"exit","code":0}
+# args yang tidak kosong = eksekusi langsung tanpa shell (aman dari injeksi).</pre>
+      </div>
+
+      <div class="example">
+        <div class="example-head"><span class="example-title">3. Daftar &amp; detail paket (<code>/packages/list</code>, <code>/packages/info</code>)</span><span class="lang">sh</span><button class="copy-btn" type="button" data-copy="ex3">Copy</button></div>
+        <pre class="code" id="ex3">curl -s -X POST http://127.0.0.1:8787/packages/list \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"type":"user"}'
+# ["com.android.settings","com.example.app"]
+
+curl -s -X POST http://127.0.0.1:8787/packages/info \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"packages":["com.example.app","com.example.missing"]}'
+# [{"packageName":"com.example.app","versionName":"1.2.3","versionCode":42,
+#   "appLabel":"Example","isSystem":false,"uid":10123,"userId":0},
+#  {"packageName":"com.example.missing","error":"Package not found or inaccessible"}]</pre>
+      </div>
+
+      <div class="example">
+        <div class="example-head"><span class="example-title">4. JavaScript <code>fetch</code> + decode stream NDJSON dengan aman</span><span class="lang">js</span><button class="copy-btn" type="button" data-copy="ex4">Copy</button></div>
+        <pre class="code" id="ex4">const BASE = "http://127.0.0.1:8787";
+const TOKEN = "paste-token";
+
+async function post(path, body) {
+  const res = await fetch(BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + TOKEN },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());
+  return res;
+}
+
+const { errno, stdout, stderr } = await (await post("/exec", { cmd: "id" })).json();
+
+// /spawn: gabungkan byte hasil base64 dulu, baru decode UTF-8 (multi-byte bisa terpotong)
+const res = await post("/spawn", { cmd: "sh", args: ["-c", "echo one; sleep 1; echo two"] });
+const reader = res.body.getReader();
+const dec = new TextDecoder();
+const parts = [];
+let pending = "";
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  pending += dec.decode(value, { stream: true });
+  let i;
+  while ((i = pending.indexOf("\n")) &gt;= 0) {
+    const line = pending.slice(0, i).trim(); pending = pending.slice(i + 1);
+    if (!line) continue;
+    const ev = JSON.parse(line);
+    if (ev.t === "exit") { console.log("exit", ev.code); break; }
+    if (ev.t === "out" || ev.t === "err") {
+      parts.push(Uint8Array.from(atob(ev.b), c =&gt; c.charCodeAt(0)));
+    }
+  }
+}
+const bytes = new Uint8Array(parts.reduce((n, p) =&gt; n + p.length, 0));
+let off = 0; for (const p of parts) { bytes.set(p, off); off += p.length; }
+console.log("output:", new TextDecoder().decode(bytes));</pre>
+      </div>
+
+      <div class="example">
+        <div class="example-head"><span class="example-title">5. Client npm <code>axbridge-api</code> (kernelsu-compatible)</span><span class="lang">js</span><button class="copy-btn" type="button" data-copy="ex5">Copy</button></div>
+        <pre class="code" id="ex5">// npm i axbridge-api   (juga bisa diimpor langsung dari client/axbridge.js)
+import {
+  setBaseUrl, setToken, ping, exec, spawn,
+  listPackages, getPackagesInfo, pm,
+} from "axbridge-api";
+
+setBaseUrl("http://127.0.0.1:8787");
+setToken("paste-token");
+
+await ping();                                   // cek koneksi
+const r = await exec("getprop ro.product.model"); // { errno, stdout, stderr }
+
+const child = spawn("sh", ["-c", "echo streaming"]);
+child.stdout.on("data", (text) =&gt; console.log(text));
+child.on("exit", (code) =&gt; console.log("exit", code));
+
+const apps = await listPackages("user");        // string[]
+const info = await getPackagesInfo(["com.whatsapp"]);
+const pmApps = await pm.listPackages("system"); // Promise, bukan sinkron</pre>
+      </div>
+      <p class="helper">Catatan: helper paket di <code>axbridge-api</code> bersifat async (Promise) karena memanggil server lewat HTTP. Lihat juga <code>docs/api/http.md</code> di repo untuk kontrak lengkap.</p>
+    </div>
+  </section>
+
+  <!-- Tab 3: reference -->
+  <section class="panel" id="panel-ref" role="tabpanel" aria-labelledby="tab-ref" hidden>
+    <div class="card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+        Endpoint reference
+      </h2>
+      <p class="card-sub">Ringkasan kontrak HTTP yang sama dengan implementasi Go (<code>go-final</code>) dan KernelSU pm API.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Endpoint</th><th>Body / parameter</th><th>Hasil</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /health</code></td><td>t tanpa auth</td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>POST /exec</code></td><td><code>cmd</code> (wajib, <code>sh -c</code>), <code>cwd</code>, <code>env</code>, <code>timeout</code> (default 30 s, max 120 s)</td><td><code>{"errno":N,"stdout":"…","stderr":"…"}</code> · batas 1 MiB/stream</td></tr>
+            <tr><td><code>POST /spawn</code></td><td>sama + <code>args</code> (eksekusi langsung tanpa shell), timeout default 300 s, max 3600 s</td><td>NDJSON: <code>out</code>/<code>err</code> (base64) lalu <code>exit</code> · batas 16 MiB</td></tr>
+            <tr><td><code>POST /packages/list</code></td><td><code>type</code>: <code>all</code> (default), <code>user</code>, <code>system</code></td><td>array nama paket terurut, lintas user Android</td></tr>
+            <tr><td><code>POST /packages/info</code></td><td><code>packages</code>: string atau array (maks. 512)</td><td>array info per UID: <code>appLabel</code>, <code>versionName</code>, <code>versionCode</code>, <code>isSystem</code>, <code>uid</code>, <code>userId</code>, atau <code>error</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="card-title" style="margin-top:22px">Status codes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Penyebab</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>Request diterima (perintah yang gagal tetap 200; lihat <code>errno</code>)</td></tr>
+            <tr><td><code>400</code></td><td>JSON invalid, <code>cmd</code> kosong, nama <code>env</code> invalid, atau &gt; 512 paket</td></tr>
+            <tr><td><code>401</code></td><td>Token hilang / salah</td></tr>
+            <tr><td><code>403</code></td><td><code>Origin</code> tidak diizinkan atau <code>Host</code> bukan loopback (anti DNS rebinding)</td></tr>
+            <tr><td><code>405</code></td><td>Method salah</td></tr>
+            <tr><td><code>415</code></td><td><code>Content-Type</code> bukan <code>application/json</code></td></tr>
+            <tr><td><code>502</code></td><td><code>pm</code> gagal menyediakan daftar paket</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">Menutup koneksi <code>/spawn</code> langsung membunuh proses beserta child-nya — itulah cara <code>kill()</code> bekerja. Token bisa didapat lewat <code>axbridge token</code> atau <code>axbridge url -with-token</code> (membuka halaman ini dengan <code>#token=…</code>).</div>
+    </div>
+  </section>
+
+  <footer>AxBridge Rust · local loopback only · token + origin protected</footer>
+</main>
+<div id="snack" class="snackbar" role="status" aria-live="polite"></div>
+
 <script>
 const $=id=>document.getElementById(id);
+const TOKEN_KEY="axbridge_token";
+const presets={
+  "/exec":[
+    ["Device model",{cmd:"getprop ro.product.model"}],
+    ["Shell + stderr",{cmd:"echo hi; echo oops >&2; exit 3"}],
+    ["Whoami",{cmd:"id; pwd"}],
+    ["Custom env",{cmd:"echo $GREETING",env:{GREETING:"halo AxBridge"}}]
+  ],
+  "/spawn":[
+    ["Streaming sleep",{cmd:"sh",args:["-c","echo one; sleep 1; echo two"]}],
+    ["Direct (no shell)",{cmd:"echo","args":["a; echo injected","$HOME"]}],
+    ["Error stream",{cmd:"sh",args:["-c","echo out; echo err >&2; exit 7"]}]
+  ],
+  "/packages/list":[
+    ["User apps",{type:"user"}],
+    ["System apps",{type:"system"}],
+    ["All packages",{type:"all"}]
+  ],
+  "/packages/info":[
+    ["Common apps",{packages:["com.whatsapp","com.termux","com.android.settings"]}],
+    ["Single package",{packages:"com.termux"}],
+    ["With missing",{packages:["com.termux","com.package.tidakada"]}]
+  ]
+};
+const help={
+  "/exec":"cmd wajib (sh -c). Opsional: cwd, env, timeout (30 s / max 120 s).",
+  "/spawn":"Sama seperti /exec + args (eksekusi langsung tanpa shell). Respons NDJSON streaming; tombol Cancel memutus koneksi dan membunuh proses.",
+  "/packages/list":"type = all | user | system (default all).",
+  "/packages/info":"packages = string atau array, maksimal 512 nama."
+};
+let endpoint="/exec", controller=null, lastOutput="";
+
+function toast(msg){
+  const s=$("snack");s.textContent=msg;s.classList.add("show");
+  clearTimeout(toast.t);toast.t=setTimeout(()=>s.classList.remove("show"),2200);
+}
+function saveToken(t){
+  try{localStorage.setItem(TOKEN_KEY,t);$("tokHint").textContent="Tersimpan di browser ini";}
+  catch{$("tokHint").textContent="localStorage tidak tersedia";}
+}
 if(location.hash.startsWith("#token=")){
-  try{localStorage.setItem("axbridge_token",location.hash.slice(7))}catch{}
-  history.replaceState(null,"",location.pathname);
+  try{localStorage.setItem(TOKEN_KEY,decodeURIComponent(location.hash.slice(7)));}catch{}
+  history.replaceState(null,"",location.pathname+location.search);
 }
-try{$("tok").value=localStorage.getItem("axbridge_token")||""}catch{}
-fetch("/health").then(r=>r.ok?($("st").textContent="server online",$("st").className="ok"):0)
-  .catch(()=>{$("st").textContent="offline";$("st").className="bad"});
-async function run(){
-  const t=$("tok").value.trim(); try{localStorage.setItem("axbridge_token",t)}catch{}
-  $("out").textContent="…";
+try{$("tok").value=localStorage.getItem(TOKEN_KEY)||"";if($("tok").value)$("tokHint").textContent="Tersimpan di browser ini";}catch{}
+$("tok").addEventListener("change",()=>saveToken($("tok").value.trim()));
+$("saveTok").onclick=()=>{saveToken($("tok").value.trim());toast("Token disimpan");};
+$("clearTok").onclick=()=>{$("tok").value="";try{localStorage.removeItem(TOKEN_KEY)}catch{};$("tokHint").textContent="";toast("Token dihapus");};
+$("tokVis").onclick=()=>{
+  const i=$("tok");i.type=i.type==="password"?"text":"password";
+  $("tokVis").setAttribute("aria-label",i.type==="password"?"Show token":"Hide token");
+};
+
+// health
+fetch("/health").then(r=>r.ok?r.json():Promise.reject()).then(()=>{
+  $("status").classList.add("online");$("statusText").textContent="server online";
+}).catch(()=>{
+  $("status").classList.add("offline");$("statusText").textContent="server offline";
+});
+
+// theme
+$("themeBtn").onclick=()=>{
+  const cur=document.documentElement.dataset.theme;
+  const dark=cur==="dark"||(cur!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"light":"dark";
+  try{localStorage.setItem("axbridge_theme",dark?"light":"dark")}catch{}
+};
+try{const th=localStorage.getItem("axbridge_theme");if(th)document.documentElement.dataset.theme=th;}catch{}
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t?"true":"false"));
+  document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!==t.getAttribute("aria-controls"));
+});
+
+// endpoint selector + presets
+function setEndpoint(ep){
+  endpoint=ep;
+  document.querySelectorAll("[data-ep]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ep===ep?"true":"false"));
+  $("bodyHelp").textContent=help[ep];
+  $("presets").innerHTML="";
+  presets[ep].forEach(([label,body])=>{
+    const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=label;
+    b.onclick=()=>{$("body").value=JSON.stringify(body,null,2)};
+    $("presets").append(b);
+  });
+  $("body").value=JSON.stringify(presets[ep][0][1],null,2);
+}
+document.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>setEndpoint(b.dataset.ep));
+setEndpoint("/exec");
+
+function badge(text,cls){$("httpBadge").textContent=text;$("httpBadge").className="badge "+(cls||"");}
+function setBusy(on){
+  $("spinner").classList.toggle("on",on);$("send").disabled=on;
+  $("sendLabel").textContent=on?"Sending…":"Send request";
+  $("cancel").hidden=!(on&&endpoint==="/spawn");
+}
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast("Copied")).catch(()=>fallbackCopy(text));
+  }else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.append(ta);ta.select();try{document.execCommand("copy");toast("Copied")}catch{toast("Copy gagal")}ta.remove();
+}
+$("copyOut").onclick=()=>copyText(lastOutput||$("out").textContent);
+$("clearOut").onclick=()=>{$("out").textContent="—";lastOutput="";badge("not sent","muted");$("meta").textContent=""};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText($(b.dataset.copy).textContent));
+
+function b64ToBytes(b64){
+  const bin=atob(b64),out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+function appendBytes(parts,bytes){parts.push(bytes);return parts;}
+function decodeUtf8(parts){
+  const len=parts.reduce((a,b)=>a+b.length,0),merged=new Uint8Array(len);
+  let off=0;for(const p of parts){merged.set(p,off);off+=p.length}
+  return new TextDecoder().decode(merged);
+}
+
+async function send(){
+  const token=$("tok").value.trim();
+  if(token)saveToken(token);
+  let body;
+  try{body=JSON.parse($("body").value);}
+  catch(e){badge("400 client","err");$("out").textContent="JSON tidak valid: "+e.message;return;}
+  controller=new AbortController();setBusy(true);
+  const t0=performance.now();
+  $("out").textContent="…";lastOutput="";$("meta").textContent="";
   try{
-    const r=await fetch("/exec",{method:"POST",
-      headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},
-      body:JSON.stringify({cmd:$("cmd").value})});
-    if(r.status===401){$("out").textContent="Token salah.";return}
-    if(!r.ok){$("out").textContent="HTTP "+r.status+": "+await r.text();return}
-    const j=await r.json();
-    $("out").textContent="";
-    const add=(txt,c)=>{if(!txt)return;const s=document.createElement("span");s.className=c;s.textContent=txt;$("out").append(s)};
-    add(j.stdout,"");add(j.stderr,"err");add("\n[exit "+j.errno+"]","ok");
-  }catch(e){$("out").textContent="Fetch error: "+e.message}
+    const res=await fetch(endpoint,{method:"POST",signal:controller.signal,
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:JSON.stringify(body)});
+    badge("HTTP "+res.status,res.ok?"":"err");
+    $("meta").textContent=(res.headers.get("content-type")||"")+" · "+Math.round(performance.now()-t0)+" ms";
+    if(res.status===401){$("out").textContent="401 Unauthorized — token salah atau belum diisi.";return;}
+    if(!res.ok){const t=await res.text();lastOutput=t;$("out").textContent=t||("HTTP "+res.status);return;}
+    if(endpoint==="/spawn"){
+      const reader=res.body.getReader(),dec=new TextDecoder();
+      let pending="",outParts=[],errParts=[],events=[];
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        pending+=dec.decode(value,{stream:true});
+        let idx;
+        while((idx=pending.indexOf("\n"))>=0){
+          const line=pending.slice(0,idx).trim();pending=pending.slice(idx+1);
+          if(!line)continue;
+          let ev;try{ev=JSON.parse(line)}catch{continue}
+          events.push(line);
+          if(ev.t==="out")appendBytes(outParts,b64ToBytes(ev.b||""));
+          else if(ev.t==="err")appendBytes(errParts,b64ToBytes(ev.b||""));
+          else if(ev.t==="exit")badge("HTTP 200 · exit "+ev.code,ev.code===0?"":"err");
+        }
+      }
+      let text="";
+      if(outParts.length)text+="[stdout]\n"+decodeUtf8(outParts)+"\n";
+      if(errParts.length)text+="[stderr]\n"+decodeUtf8(errParts)+"\n";
+      text+="[ndjson]\n"+events.join("\n");
+      lastOutput=text;
+      const pre=$("out");pre.textContent="";
+      if(outParts.length){const s=document.createElement("span");s.textContent="[stdout]\n"+decodeUtf8(outParts)+"\n";pre.append(s)}
+      if(errParts.length){const s=document.createElement("span");s.className="line-err";s.textContent="[stderr]\n"+decodeUtf8(errParts)+"\n";pre.append(s)}
+      const s=document.createElement("span");s.className="line-exit";s.textContent="[ndjson]\n"+events.join("\n");pre.append(s);
+    }else{
+      const j=await res.json();const text=JSON.stringify(j,null,2);lastOutput=text;$("out").textContent=text;
+    }
+  }catch(e){
+    if(e.name==="AbortError"){badge("cancelled","err");$("out").textContent="Request dibatalkan — proses di-kill.";}
+    else{badge("network error","err");$("out").textContent="Fetch error: "+e.message;}
+  }finally{controller=null;setBusy(false);}
 }
-$("run").onclick=run;$("cmd").onkeydown=e=>{if(e.key==="Enter")run()};
-</script></body></html>
+$("send").onclick=send;
+$("body").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")send()});
+$("cancel").onclick=()=>{if(controller)controller.abort()};
+</script>
+</body></html>
