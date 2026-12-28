@@ -40,8 +40,9 @@ there.
 
 ## How do I list installed apps?
 
-Use `exec("pm list packages -3")`. There is no `listPackages` because the native bridge is not available in a
-browser. See [Migrate from kernelsu](../api/migrate-from-kernelsu).
+Use the client's `listPackages("user")` (or `POST /packages/list` over HTTP). The server runs `pm` for you with
+root/shell permissions, so it works from a normal browser tab, and `getPackagesInfo` includes the app label. See
+[Migrate from kernelsu](../api/migrate-from-kernelsu).
 
 ## Is it affiliated with AxManager?
 

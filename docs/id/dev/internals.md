@@ -3,7 +3,8 @@
 ## Struktur repositori
 
 ```
-server/    Server HTTP Go (+ halaman tes tertanam) ........ inti
+src/       Server HTTP Rust + CLI (+ halaman tes tertanam) inti
+server/    Referensi implementasi Go (tag `go-final`) ..... disimpan untuk parity
 client/    axbridge.js / axbridge.d.ts ................... client browser, dipublish sebagai axbridge-api
 plugin/    Plugin AxManager: module.prop, skrip, WebUI (tanpa binary)
 scripts/   package.sh (membuat ZIP yang bisa di-flash)
@@ -76,6 +77,9 @@ AxManager mengembalikan `moduleDir` sebagai string di sebagian versi dan sebagai
 
 ## Server
 
-Satu file Go yang hanya memakai standard library. `index.html` (halaman tes) ditanam dengan `go:embed`.
-Penanganan request: `readRequest` (method, content type, token, body, nama env), `buildCmd` (shell atau langsung),
-lalu `doExec` atau `doSpawn`.
+Rust (`axum` + `tokio`), memakai `apk-info` untuk membaca label dan versi APK dari `resources.arsc` dan manifest
+binary. `src/index.html` (halaman tes) ditanam dengan `include_str!`.
+Penanganan request ada di `src/request.rs` (method, content type, token, body, nama env), `src/exec.rs`, dan
+`src/spawn.rs`; `src/packages.rs` memanggil `pm` untuk semua user Android dan me-resolve metadata APK sesuai
+locale. `src/cli.rs` berisi `main`: serving foreground plus subcommand `start`/`stop`/`status`/`token`/`url`/
+`restart`/`version` yang memungkinkan plugin lain menanam binary ini — lihat `binary/README.md`.

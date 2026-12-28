@@ -1,6 +1,6 @@
 {
   "name": "axbridge-api",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "Browser client for AxBridge: run AxManager shell commands from a normal browser, with a kernelsu-compatible exec/spawn API.",
   "keywords": ["axmanager", "axbridge", "android", "kernelsu", "shell", "webui", "root"],
   "license": "MIT",

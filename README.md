@@ -99,8 +99,10 @@ Safari does not allow https pages to call `http://127.0.0.1`.
 | `setBaseUrl(url)` | Override `http://127.0.0.1:8787`. |
 | `BridgeError` | Thrown by `exec` and emitted by `spawn`. `error.code` is `network`, `unauthorized`, `forbidden` or `http`. |
 
-Not included: `exit`, `moduleInfo`, `enableEdgeToEdge` (they need the AxManager WebView). Package info is built in;
-the server queries `pm`, reads the APK for the label and version name, and supports multiple Android users.
+The package helpers, including `pm.*`, return Promises because they query the server over HTTP; `await` them. The
+WebView `kernelsu` versions are synchronous. Not included: `exit`, `moduleInfo`, `enableEdgeToEdge` (they need
+the AxManager WebView). Package info is built in; the server queries `pm`, reads the APK for the label and
+version name, and supports multiple Android users.
 
 ### HTTP API
 
@@ -133,7 +135,8 @@ Chunks are base64 so characters split across reads survive; the client decodes t
 Package info follows the KernelSU `pm` contract: input order, one entry per uid, uids ascending within a package.
 A package that is not installed gives `{"packageName":"…","error":"Package not found or inaccessible"}`. The
 server reads the label and version name from the APK, so it works from a normal browser tab without the AxManager
-WebView. `/packages/info` accepts at most 512 package names per request.
+WebView. Labels follow the device locale, falling back to the app's default resources.
+`/packages/info` accepts at most 512 package names per request.
 
 ## Files on the device
 
@@ -146,7 +149,7 @@ WebView. `/packages/info` accepts at most 512 package names per request.
 ## Repository layout
 
 ```
-server/    Go HTTP server (+ embedded test page) .......... the core
+src/       Rust HTTP server + CLI (+ embedded test page) .. the core
 client/    axbridge.js / axbridge.d.ts ................... browser client, published to npm as axbridge-api
 plugin/    AxManager plugin: module.prop, scripts, WebUI (no binaries)
 scripts/   package.sh (builds the flashable ZIP)
@@ -170,19 +173,19 @@ plugin/webroot/
 
 ## Build from source
 
-Needs Go 1.24+ and `zip`.
+Needs the Rust toolchain and an Android NDK for cross-compiling.
 
 ```sh
-make test      # go vet + unit tests
-make zip       # cross-compiles arm64 + arm, writes dist/axbridge-<version>.zip
-make host      # native binary in dist/ for local experiments
+cargo test                                          # unit tests
+cargo build --release                               # target/release/axbridge
+cargo build --release --target aarch64-linux-android
+cargo build --release --target armv7-linux-androideabi
 ```
 
 Local run (without a phone):
 
 ```sh
-make host
-./dist/axbridge -origins http://localhost:5173      # prints where the token file is
+cargo run -- --origins http://localhost:5173        # prints where the token file is
 curl -s http://127.0.0.1:8787/health
 ```
 

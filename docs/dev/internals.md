@@ -3,7 +3,8 @@
 ## Repository layout
 
 ```
-server/    Go HTTP server (+ embedded test page) .......... the core
+src/       Rust HTTP server + CLI (+ embedded test page) .. the core
+server/    Go reference implementation (`go-final` tag) .. kept for parity
 client/    axbridge.js / axbridge.d.ts ................... browser client, published as axbridge-api
 plugin/    AxManager plugin: module.prop, scripts, WebUI (no binaries)
 scripts/   package.sh (builds the flashable ZIP)
@@ -75,6 +76,9 @@ plugin/webroot/
 
 ## Server
 
-A single Go file using only the standard library. `index.html` (the test page) is embedded with `go:embed`.
-Request handling is `readRequest` (method, content type, token, body, env names), `buildCmd` (shell or direct),
-then `doExec` or `doSpawn`.
+Rust (`axum` + `tokio`), using `apk-info` to read APK labels and versions from `resources.arsc` and the binary
+manifest. `src/index.html` (the test page) is embedded with `include_str!`.
+Request handling is `src/request.rs` (method, content type, token, body, env names), `src/exec.rs` and
+`src/spawn.rs`, while `src/packages.rs` queries `pm` across Android users and resolves localized APK metadata.
+`src/cli.rs` holds `main`: foreground serving plus the `start`/`stop`/`status`/`token`/`url`/`restart`/
+`version` subcommands that let another plugin embed the binary — see `binary/README.md`.

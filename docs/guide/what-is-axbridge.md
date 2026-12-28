@@ -26,8 +26,8 @@ Read [Security model](./security) before you build on it.
 | | |
 | --- | --- |
 | **Plugin** | Installs from a ZIP in AxManager. Starts the server at boot, and has a WebUI to restart it, manage allowed websites and copy the token. |
-| **Client** | [`axbridge-api`](https://www.npmjs.com/package/axbridge-api) on npm. `exec`, `spawn`, `fullScreen`, `toast`, same shape as `kernelsu`. |
-| **HTTP API** | Two endpoints, `/exec` and `/spawn`, if you would rather call it from another language. |
+| **Client** | [`axbridge-api`](https://www.npmjs.com/package/axbridge-api) on npm. `exec`, `spawn`, `listPackages`, `getPackagesInfo`, `pm`, `fullScreen`, `toast`, same shape as `kernelsu`. |
+| **HTTP API** | `/exec` and `/spawn` to run commands, plus `/packages/list` and `/packages/info` for installed-app data, if you would rather call it from another language. |
 
 ## Requirements
 
@@ -39,8 +39,9 @@ Read [Security model](./security) before you build on it.
 ::: info DIFFERENCE WITH KERNELSU
 `kernelsu` talks to a native WebView bridge, so it only works inside the manager app.
 AxBridge talks HTTP, so it works in any browser, but you need the plugin running and a token.
-Functions that need the WebView itself (`listPackages`, `getPackagesInfo`, `exit`, `moduleInfo`,
-`enableEdgeToEdge`) are not available. See [Migrate from kernelsu](../api/migrate-from-kernelsu).
+Functions that need the WebView itself (`exit`, `moduleInfo`, `enableEdgeToEdge`) are not available. The package
+helpers (`listPackages`, `getPackagesInfo`, `pm`) are the exception: the server answers them over HTTP. See
+[Migrate from kernelsu](../api/migrate-from-kernelsu).
 :::
 
 ## Credits

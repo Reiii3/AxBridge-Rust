@@ -34,7 +34,8 @@ if (errno === 0) console.log(stdout);
 ## Packages
 
 The package helpers match the `kernelsu` package. Unlike the WebView API, they work from any browser tab: the
-AxBridge server queries `pm` and reads the APK with root/shell permissions.
+AxBridge server queries `pm` and reads the APK with root/shell permissions. They also return Promises because
+they talk to the server over HTTP, while the WebView functions are synchronous.
 
 ### listPackages
 
@@ -68,7 +69,7 @@ const infos = await getPackagesInfo(["com.android.settings", "com.example.app"])
 | `packageName` | Package name |
 | `versionName` | Version name, or an empty string if it cannot be read |
 | `versionCode` | Version code |
-| `appLabel` | User-visible app label, falling back to the package name |
+| `appLabel` | User-visible app label in the device locale, falling back to the app's default resources, then the package name |
 | `isSystem` | `boolean` or `null` |
 | `uid` | UID or `null` |
 

@@ -9,6 +9,8 @@ yang sudah memakai `kernelsu` biasanya hanya butuh satu baris konfigurasi.
 | --- | --- | --- |
 | `exec(cmd, { cwd, env })` | `exec(cmd, { cwd, env, timeout })` | Hasil sama `{ errno, stdout, stderr }` |
 | `spawn(cmd, args, { cwd, env })` | `spawn(cmd, args, { cwd, env, timeout })` | Event sama, plus `kill()` sungguhan |
+| `listPackages(type)` | `listPackages(type)` / `pm.listPackages(type)` | Hasil sama, terurut. Promise di sini (HTTP), sinkron di WebView |
+| `getPackagesInfo(packages)` | `getPackagesInfo(packages)` / `pm.getPackagesInfo(packages)` | Bentuk legacy tanpa `userId`, atau bentuk `pm` dengan satu entri per UID. Label aplikasi termasuk; ikon aplikasi tidak |
 | `fullScreen(enable)` | `fullScreen(enable)` | Layar penuh browser, butuh interaksi pengguna |
 | `toast(message)` | `toast(message)` | Toast DOM, bukan toast Android |
 
@@ -18,8 +20,6 @@ Ini butuh WebView milik aplikasi manager, yang tidak dimiliki browser.
 
 | `kernelsu` | Di browser |
 | --- | --- |
-| `listPackages(type)` | `exec("pm list packages -3")` untuk aplikasi user, `-s` untuk sistem, tanpa flag untuk semua. Buang awalan `package:`. |
-| `getPackagesInfo(packages)` | Parse `dumpsys package <nama>` untuk `versionName`, `versionCode`, dan `userId`. Jalankan sekali untuk banyak paket di dalam satu perintah. Label dan ikon aplikasi tidak tersedia. |
 | `moduleInfo()`, `exit()`, `enableEdgeToEdge()` | Tidak ada padanannya |
 
 ## Opsi 1: alias (tanpa ubah kode)
@@ -54,10 +54,13 @@ const api = window.ksu
 const { stdout } = await api.exec("getprop ro.product.model");
 ```
 
-Kedua modul punya `exec` dan `spawn` yang sama, jadi sisa kodemu tidak perlu peduli.
+Kedua modul punya `exec`, `spawn`, dan helper paket yang sama, jadi sisa kodemu tidak perlu peduli.
 
 ## Perbedaan yang perlu diingat
 
+- Helper paket (`listPackages`, `getPackagesInfo`, `pm`) mengembalikan Promise di browser karena lewat HTTP,
+  sedangkan versi WebView bersifat sinkron. Tambahkan `await` saat berpindah. Label aplikasi termasuk dalam hasil;
+  ikon aplikasi tetap tidak tersedia.
 - Di browser, pengguna harus mengizinkan situsmu dan menempel token sekali. Lihat [Pakai di website-mu](../guide/quick-start).
 - Tangani `BridgeError` (server mati, token salah, situs tidak diizinkan). `kernelsu` tidak punya padanannya, karena
   di dalam WebView tidak ada yang bisa gagal.

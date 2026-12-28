@@ -91,16 +91,58 @@ curl -N -X POST http://127.0.0.1:8787/spawn \
   | jq -r 'select(.t=="out") | .b | @base64d'
 ```
 
+## POST /packages/list
+
+Melist nama paket yang terpasang. `type` adalah `all` (default), `user` atau `system`; nilai yang tidak dikenal
+diperlakukan sebagai `all`, sama seperti bridge KernelSU. Hasilnya terurut dan digabung unik lintas user.
+
+```http
+POST /packages/list
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"type":"user"}
+```
+
+```json
+["com.android.settings","com.example.app"]
+```
+
+## POST /packages/info
+
+Mengembalikan informasi untuk satu atau lebih paket. Bentuknya mengikuti `pm.getPackagesInfo` KernelSU: urutan
+paket sesuai input, satu entri per UID, UID menaik dalam satu paket.
+
+```http
+POST /packages/info
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"packages":["com.example.app","com.example.missing"]}
+```
+
+```json
+[
+  {"packageName":"com.example.app","versionName":"1.2.3","versionCode":42,"appLabel":"Example","isSystem":false,"uid":10123,"userId":0},
+  {"packageName":"com.example.missing","error":"Package not found or inaccessible"}
+]
+```
+
+`packages` juga bisa berupa satu string. Maksimal 512 nama per request. Server membaca label dan nama versi dari
+APK. Label mengikuti locale perangkat, lalu resource default aplikasi; paket yang terpasang tapi APK-nya tidak bisa
+dibaca memakai nama paket sebagai label.
+
 ## Kode status
 
 | Kode | Alasan |
 | --- | --- |
 | 200 | Request diterima (perintah yang gagal tetap 200) |
-| 400 | JSON tidak valid, `cmd` kosong, atau nama `env` tidak valid |
+| 400 | JSON tidak valid, `cmd` kosong, nama `env` tidak valid, atau lebih dari 512 paket |
 | 401 | Token tidak ada atau salah |
 | 403 | Origin tidak ada di allowlist, atau header `Host` salah |
 | 405 | Method salah |
 | 415 | `Content-Type` bukan `application/json` |
+| 502 | `pm` tidak bisa menyediakan daftar paket |
 
 ## CORS
 

@@ -1,7 +1,7 @@
 id=axbridge
 name=AxBridge
-version=v0.1.1-beta
-versionCode=2
+version=v0.2.0-rust
+versionCode=3
 author=Reiieja
 credit=RiProG-id | Github: https://github.com/RiProG-id
 description=Local HTTP bridge: run AxManager shell commands from a normal browser (token + origin protected)

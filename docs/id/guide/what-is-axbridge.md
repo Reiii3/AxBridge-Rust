@@ -28,8 +28,8 @@ Baca [Model keamanan](./security) sebelum membangun sesuatu di atasnya.
 | | |
 | --- | --- |
 | **Plugin** | Dipasang dari ZIP di AxManager. Menyalakan server saat boot, dengan WebUI untuk restart, mengatur situs yang diizinkan, dan menyalin token. |
-| **Client** | [`axbridge-api`](https://www.npmjs.com/package/axbridge-api) di npm. `exec`, `spawn`, `fullScreen`, `toast`, bentuknya sama dengan `kernelsu`. |
-| **API HTTP** | Dua endpoint, `/exec` dan `/spawn`, kalau kamu lebih suka memanggilnya dari bahasa lain. |
+| **Client** | [`axbridge-api`](https://www.npmjs.com/package/axbridge-api) di npm. `exec`, `spawn`, `listPackages`, `getPackagesInfo`, `pm`, `fullScreen`, `toast`, bentuknya sama dengan `kernelsu`. |
+| **API HTTP** | Endpoint `/exec` dan `/spawn` untuk menjalankan perintah, plus `/packages/list` dan `/packages/info` untuk data aplikasi terpasang, kalau kamu lebih suka memanggilnya dari bahasa lain. |
 
 ## Syarat
 
@@ -41,8 +41,9 @@ Baca [Model keamanan](./security) sebelum membangun sesuatu di atasnya.
 ::: info BEDA DENGAN KERNELSU
 `kernelsu` bicara ke jembatan native WebView, jadi hanya jalan di dalam aplikasi manager.
 AxBridge bicara lewat HTTP, jadi jalan di browser mana pun, tetapi plugin harus menyala dan kamu butuh token.
-Fungsi yang butuh WebView itu sendiri (`listPackages`, `getPackagesInfo`, `exit`, `moduleInfo`,
-`enableEdgeToEdge`) tidak tersedia. Lihat [Pindah dari kernelsu](../api/migrate-from-kernelsu).
+Fungsi yang butuh WebView itu sendiri (`exit`, `moduleInfo`, `enableEdgeToEdge`) tidak tersedia. Helper paket
+(`listPackages`, `getPackagesInfo`, `pm`) adalah pengecualiannya: server menjawabnya lewat HTTP. Lihat
+[Pindah dari kernelsu](../api/migrate-from-kernelsu).
 :::
 
 ## Kredit

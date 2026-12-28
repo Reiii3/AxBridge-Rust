@@ -7,8 +7,9 @@ node_modules/
 docs/.vitepress/cache/
 *.tgz
 
-# build artefacts (Makefile: binary target)
-binary/
+# build artefacts (embedded binaries)
+binary/axbridge-arm
+binary/axbridge-arm64
 
 # Rust
 target/

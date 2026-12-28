@@ -99,7 +99,9 @@ Safari tidak mengizinkan halaman https memanggil `http://127.0.0.1`.
 | `setBaseUrl(url)` | Ganti `http://127.0.0.1:8787`. |
 | `BridgeError` | Dilempar oleh `exec` dan di-emit oleh `spawn`. `error.code` berisi `network`, `unauthorized`, `forbidden`, atau `http`. |
 
-Tidak ada: `exit`, `moduleInfo`, `enableEdgeToEdge` (butuh WebView AxManager). Info paket sudah tersedia; server
+Helper paket, termasuk `pm.*`, mengembalikan Promise karena memanggil server lewat HTTP; gunakan `await`. Versi
+`kernelsu` di WebView bersifat sinkron. Tidak ada: `exit`, `moduleInfo`, `enableEdgeToEdge` (butuh WebView
+AxManager). Info paket sudah tersedia; server
 memanggil `pm`, membaca APK untuk label dan nama versi, dan mendukung beberapa user Android.
 
 ### API HTTP
@@ -132,7 +134,8 @@ Potongan memakai base64 supaya karakter yang terbelah antar pembacaan tetap utuh
 
 Info paket mengikuti kontrak `pm` KernelSU: urutan input, satu entri per uid, uid menaik dalam satu paket. Paket
 yang tidak terpasang menghasilkan `{"packageName":"…","error":"Package not found or inaccessible"}`. Server
-membaca label dan nama versi dari APK, jadi tetap jalan dari tab browser biasa tanpa WebView AxManager.
+membaca label dan nama versi dari APK, jadi tetap jalan dari tab browser biasa tanpa WebView AxManager. Label
+mengikuti locale perangkat, dengan fallback ke resource default aplikasi.
 `/packages/info` menerima maksimal 512 nama paket per request.
 
 ## File di perangkat
@@ -146,7 +149,7 @@ membaca label dan nama versi dari APK, jadi tetap jalan dari tab browser biasa t
 ## Struktur repo
 
 ```
-server/    Server HTTP Go (+ halaman test tertanam) ........ inti
+src/       Server HTTP Rust + CLI (+ halaman tes tertanam) inti
 client/    axbridge.js / axbridge.d.ts ..................... client browser
 plugin/    Plugin AxManager: module.prop, script, WebUI (tanpa binary)
 scripts/   package.sh (membuat ZIP yang bisa di-flash)
@@ -170,19 +173,19 @@ plugin/webroot/
 
 ## Build dari source
 
-Butuh Go 1.24+ dan `zip`.
+Butuh toolchain Rust dan Android NDK untuk cross-compile.
 
 ```sh
-make test      # go vet + unit test
-make zip       # cross-compile arm64 + arm, hasil dist/axbridge-<versi>.zip
-make host      # binary native di dist/ untuk coba-coba di PC
+cargo test                                          # unit test
+cargo build --release                               # target/release/axbridge
+cargo build --release --target aarch64-linux-android
+cargo build --release --target armv7-linux-androideabi
 ```
 
 Jalankan lokal (tanpa HP):
 
 ```sh
-make host
-./dist/axbridge -origins http://localhost:5173
+cargo run -- --origins http://localhost:5173
 curl -s http://127.0.0.1:8787/health
 ```
 

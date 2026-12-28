@@ -43,6 +43,7 @@ function sidebar(prefix, t) {
       items: [
         { text: t.build, link: `${prefix}/dev/build` },
         { text: t.internals, link: `${prefix}/dev/internals` },
+        { text: t.embed, link: `${prefix}/dev/embed-binary` },
         { text: t.publish, link: `${prefix}/dev/publish` },
       ],
     },
@@ -73,6 +74,7 @@ const en = {
   dev: "For developers",
   build: "Build from source",
   internals: "Plugin internals",
+  embed: "Embed the binary",
   publish: "Publish the npm package",
   navGuide: "Guide",
   navDev: "Develop",
@@ -94,6 +96,7 @@ const id = {
   dev: "Untuk developer",
   build: "Build dari source",
   internals: "Isi plugin",
+  embed: "Tanam binary",
   publish: "Publish paket npm",
   navGuide: "Panduan",
   navDev: "Develop",

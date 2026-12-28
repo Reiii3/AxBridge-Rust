@@ -9,6 +9,8 @@ project that already uses `kernelsu` usually needs one line of config.
 | --- | --- | --- |
 | `exec(cmd, { cwd, env })` | `exec(cmd, { cwd, env, timeout })` | Same result `{ errno, stdout, stderr }` |
 | `spawn(cmd, args, { cwd, env })` | `spawn(cmd, args, { cwd, env, timeout })` | Same events, plus a real `kill()` |
+| `listPackages(type)` | `listPackages(type)` / `pm.listPackages(type)` | Same result, sorted. A Promise here (HTTP), synchronous in the WebView |
+| `getPackagesInfo(packages)` | `getPackagesInfo(packages)` / `pm.getPackagesInfo(packages)` | Legacy shape without `userId`, or the `pm` shape with one entry per UID. App labels included; app icons are not |
 | `fullScreen(enable)` | `fullScreen(enable)` | Browser full screen, needs a user gesture |
 | `toast(message)` | `toast(message)` | A DOM toast instead of an Android toast |
 
@@ -18,8 +20,6 @@ These need the manager app's WebView, which a browser does not have.
 
 | `kernelsu` | In a browser |
 | --- | --- |
-| `listPackages(type)` | `exec("pm list packages -3")` for user apps, `-s` for system apps, no flag for all. Strip the `package:` prefix. |
-| `getPackagesInfo(packages)` | Parse `dumpsys package <name>` for `versionName`, `versionCode` and `userId`. Run it once for many packages inside one command. App labels and icons are not available. |
 | `moduleInfo()`, `exit()`, `enableEdgeToEdge()` | No equivalent |
 
 ## Option 1: alias (no code changes)
@@ -54,10 +54,13 @@ const api = window.ksu
 const { stdout } = await api.exec("getprop ro.product.model");
 ```
 
-Both modules have the same `exec` and `spawn`, so the rest of your code does not care.
+Both modules have the same `exec`, `spawn` and package helpers, so the rest of your code does not care.
 
 ## Differences to remember
 
+- Package helpers (`listPackages`, `getPackagesInfo`, `pm`) return Promises in a browser because they go over HTTP,
+  while the WebView versions are synchronous. Add `await` when switching. App labels are included in the results;
+  app icons still are not available.
 - In a browser the user must allow your site and paste the token once. See [Use it in your website](../guide/quick-start).
 - Handle `BridgeError` (server off, wrong token, site not allowed). `kernelsu` has no equivalent, because inside the
   WebView there is nothing to fail.

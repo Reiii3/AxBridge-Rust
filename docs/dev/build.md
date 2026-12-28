@@ -1,36 +1,43 @@
-# Build from source
+# Build from source (Rust)
 
-You need **Go 1.24 or newer** and `zip`. For the client and these docs, **Node 18 or newer**.
+You need the **Rust toolchain** (1.95+ for `apk-info`), an Android NDK for cross-compiling, and **Node 18+** for
+the client and these docs.
 
 ```sh
-make test      # go vet + unit tests
-make zip       # cross-compiles arm64 + arm, writes dist/axbridge-<version>.zip
-make host      # native binary in dist/ for local experiments
+cargo test                                  # unit tests (HTTP contract, pm/APK parsing, CLI helpers)
+cargo build --release                       # native binary in target/release/axbridge
+cargo build --release --target aarch64-linux-android
+cargo build --release --target armv7-linux-androideabi
 ```
 
-`make zip` takes the version from `plugin/module.prop`. Binaries are not committed, they are built into the ZIP.
+The release workflow (`.github/workflows/release.yml`) builds both Android ABIs with NDK r27c and attaches
+`axbridge-arm64` / `axbridge-arm` ZIPs to every `v*` tag. Binaries are git-ignored.
+
+`axbridge` is both the HTTP server **and** a tiny service manager (`start` / `stop` / `status` / `token` /
+`url`), so another plugin can ship the binary in its own folder. See [Embed the binary](./embed-binary).
+The baseline Go implementation is still in `server/` as a reference until full parity is verified; see `RUST.md`.
 
 ## Run the server on your computer
 
 ```sh
-make host
-./dist/axbridge -origins http://localhost:5173      # prints where the token file is
+cargo run -- --origins http://localhost:5173   # prints where the token file is
 curl -s http://127.0.0.1:8787/health
 ```
 
 | Flag / env | |
 | --- | --- |
-| `-addr` | Listen address. Default `127.0.0.1:8787`. **Keep it on loopback.** |
-| `-origins`, `AXBRIDGE_ORIGINS` | Comma-separated allowed origins |
-| `-token-file` | Where the token is stored. Default `token` in the current folder |
-| `-pid-file` | Write the process id here (the plugin uses it) |
+| `--addr` | Listen address. Default `127.0.0.1:8787`. **Keep it on loopback.** |
+| `--port` | Shorthand for `--addr 127.0.0.1:<port>` |
+| `--origins`, `AXBRIDGE_ORIGINS` | Comma-separated allowed origins |
+| `--data-dir`, `AXBRIDGE_DATA` | Runtime folder (token, pid, saved address, log) |
+| `--token-file`, `AXBRIDGE_TOKEN_FILE` | Where the token is stored |
+| `--pid-file` | Write the process id here |
 | `AXBRIDGE_TOKEN` | Set the token explicitly instead of generating one |
 
 ## Tests
 
-`make test` runs the Go tests: the security matrix (token, origin, content type, host), preflight and Private Network
-Access headers, `exec` and timeouts, and the `spawn` stream (output, exit code, no-shell `args`, `env`, timeout
-kill of the whole process group, split UTF-8).
+`cargo test` covers the security matrix (token, origin, content type, host), env/timeouts, `exec` and `spawn`,
+and `pm` line parsing, multi-user, locale/label resolution and package-info ordering.
 
 ## Build these docs
 

@@ -86,10 +86,56 @@ pub enum Command {
     Token,
     /// Print the server URL.
     Url,
+    /// Print the version.
+    Version,
+}
+
+/// Go's `flag` package accepts both `-name` and `--name`; clap only accepts
+/// `--name` for long options. Normalize single-dash long flags so existing
+/// AxBridge plugin scripts (`service.sh`, `ctl.sh`, embedded plugins) keep
+/// working unchanged.
+fn normalize_argv<I>(args: I) -> Vec<std::ffi::OsString>
+where
+    I: IntoIterator<Item = std::ffi::OsString>,
+{
+    use std::ffi::OsString;
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+    const LONG_FLAGS: &[&str] = &[
+        "addr",
+        "port",
+        "origins",
+        "data-dir",
+        "token-file",
+        "pid-file",
+        "force",
+        "with-token",
+        "help",
+        "version",
+    ];
+    args.into_iter()
+        .map(|arg| {
+            let bytes = arg.as_bytes();
+            if bytes.len() <= 2 || bytes[0] != b'-' || bytes[1] == b'-' {
+                return arg;
+            }
+            let name = bytes[1..]
+                .split(|b| *b == b'=')
+                .next()
+                .unwrap_or_default();
+            if LONG_FLAGS.iter().any(|f| f.as_bytes() == name) {
+                let mut out = vec![b'-'];
+                out.extend_from_slice(bytes);
+                OsString::from_vec(out)
+            } else {
+                arg
+            }
+        })
+        .collect()
 }
 
 pub async fn run() -> i32 {
-    let cli = Cli::parse();
+    let cli = Cli::parse_from(normalize_argv(std::env::args_os()));
     let command = cli.command.clone().unwrap_or(Command::Serve);
 
     let addr = match resolve_addr(&cli) {
@@ -114,6 +160,10 @@ pub async fn run() -> i32 {
         Command::Status => cmd_status(&cli, addr),
         Command::Token => cmd_token(&cli),
         Command::Url => cmd_url(&cli, addr),
+        Command::Version => {
+            println!("{}", env!("CARGO_PKG_VERSION"));
+            0
+        }
     }
 }
 
@@ -408,6 +458,7 @@ async fn cmd_serve(cli: &Cli, addr: String) -> i32 {
 
     let app: Router = Router::new()
         .route("/", get(index))
+        .route("/index.html", get(index))
         .route("/health", get(health))
         .route("/exec", post(exec::do_exec))
         .route("/spawn", post(spawn::do_spawn))
@@ -708,11 +759,79 @@ async fn health() -> axum::Json<serde_json::Value> {
 }
 
 async fn index() -> axum::response::Html<&'static str> {
-    axum::response::Html(
-        r#"<!doctype html>
-<meta charset="utf-8">
-<title>AxBridge (Rust)</title>
-<h1>AxBridge — Rust rewrite</h1>
-<p>Scaffold is running. See <code>RUST.md</code> for migration status.</p>"#,
-    )
+    axum::response::Html(include_str!("index.html"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsString;
+
+    fn args(items: &[&str]) -> Vec<OsString> {
+        items.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn normalizes_go_style_flags() {
+        let got = normalize_argv(args(&[
+            "axbridge",
+            "start",
+            "-port",
+            "8891",
+            "-data-dir=/tmp/data dir",
+            "-with-token",
+            "--addr",
+            "127.0.0.1:8788",
+            "-h",
+        ]));
+        assert_eq!(
+            got,
+            args(&[
+                "axbridge",
+                "start",
+                "--port",
+                "8891",
+                "--data-dir=/tmp/data dir",
+                "--with-token",
+                "--addr",
+                "127.0.0.1:8788",
+                "-h",
+            ])
+        );
+    }
+
+    #[test]
+    fn parses_go_style_cli() {
+        let parsed = Cli::parse_from(normalize_argv(args(&[
+            "axbridge",
+            "start",
+            "-data-dir",
+            "/data/local/tmp/axb",
+            "-port",
+            "8891",
+            "-with-token",
+        ])));
+        assert_eq!(parsed.data_dir, Some(PathBuf::from("/data/local/tmp/axb")));
+        assert!(parsed.with_token);
+        let addr = resolve_addr(&parsed).expect("addr");
+        assert_eq!(addr, "127.0.0.1:8891");
+    }
+
+    #[test]
+    fn reads_last_data_dir_pointer() {
+        let dir = std::env::temp_dir().join(format!("axb-ptr-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(LAST_DATA_NAME);
+        let _ = fs::remove_file(&p);
+        assert_eq!(read_last_data_dir(&dir), None);
+        fs::write(&p, "/data/local/tmp/axbridge-rust-data\n").unwrap();
+        assert_eq!(
+            read_last_data_dir(&dir),
+            Some(PathBuf::from("/data/local/tmp/axbridge-rust-data"))
+        );
+        fs::write(&p, "relative/path\n").unwrap();
+        assert_eq!(read_last_data_dir(&dir), None);
+        let _ = fs::remove_file(&p);
+        let _ = fs::remove_dir(&dir);
+    }
 }

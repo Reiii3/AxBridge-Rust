@@ -5,7 +5,7 @@ npm i axbridge-api
 ```
 
 ```js
-import { exec, spawn, fullScreen, toast, ping, setToken } from "axbridge-api";
+import { exec, spawn, listPackages, getPackagesInfo, pm, fullScreen, toast, ping, setToken } from "axbridge-api";
 ```
 
 Paket ini hanya ESM, tanpa dependensi, dan membawa tipe TypeScript sendiri.
@@ -30,6 +30,79 @@ if (errno === 0) console.log(stdout);
 - `errno` adalah exit code. `124` berarti perintah kena timeout.
 - Perintah yang gagal tetap **resolve**. Hanya masalah pada jembatan yang reject (lihat [BridgeError](#bridgeerror)).
 - `env` mengatur environment variable untuk perintah ini. Nama harus cocok dengan `[A-Za-z_][A-Za-z0-9_]*`.
+
+## Paket
+
+Helper paket ini cocok dengan paket `kernelsu`. Tidak seperti API WebView, helper ini bekerja dari tab browser
+mana pun: server AxBridge menanyakan ke `pm` dan membaca APK dengan izin root/shell. Helper ini juga mengembalikan
+Promise karena berkomunikasi dengan server lewat HTTP, sedangkan fungsi WebView bersifat sinkron.
+
+### listPackages
+
+```ts
+listPackages(type?: "all" | "user" | "system"): Promise<string[]>
+```
+
+Melist nama paket yang terpasang, terurut dan unik. `all` adalah default.
+
+```js
+const userApps = await listPackages("user");
+const systemApps = await listPackages("system");
+```
+
+### getPackagesInfo
+
+```ts
+getPackagesInfo(pkg: string): Promise<PackagesInfo | PackageInfoError>
+getPackagesInfo(pkg: string[]): Promise<Array<PackagesInfo | PackageInfoError>>
+```
+
+Mengembalikan satu entri per paket yang diminta. Ini bentuk legacy, tanpa `userId`.
+
+```js
+const info = await getPackagesInfo("com.android.settings");
+const infos = await getPackagesInfo(["com.android.settings", "com.example.app"]);
+```
+
+| Field | |
+| --- | --- |
+| `packageName` | Nama paket |
+| `versionName` | Nama versi, atau string kosong kalau tidak bisa dibaca |
+| `versionCode` | Version code |
+| `appLabel` | Label aplikasi yang terlihat user dalam locale perangkat, fallback ke resource default aplikasi, lalu nama paket |
+| `isSystem` | `boolean` atau `null` |
+| `uid` | UID atau `null` |
+
+Paket yang tidak ada memberi `{ packageName, error }`.
+
+### pm
+
+```ts
+pm.support   // true
+pm.version   // 1
+
+pm.listPackages(type?: "all" | "user" | "system"): Promise<string[]>
+pm.getPackagesInfo(packages: string[]): Promise<Array<PackageInfoPerUid | PackageInfoError>>
+```
+
+Multi-user aware, seperti objek `pm` milik KernelSU. Paket yang terpasang untuk beberapa user dilist sekali oleh
+`pm.listPackages`, dan `pm.getPackagesInfo` memberi satu entri per UID, dalam urutan input dengan UID menaik:
+
+```js
+import { pm } from "axbridge-api";
+
+if (pm.support) {
+  const packages = await pm.listPackages("user");
+  const infos = await pm.getPackagesInfo(["com.android.settings", "com.example.app"]);
+
+  for (const info of infos) {
+    if (info.error) console.warn(info.packageName, info.error);
+    else console.log(info.appLabel, info.uid, info.userId);
+  }
+}
+```
+
+`PackageInfoPerUid` punya field yang sama dengan `PackagesInfo` plus `userId` (`uid / 100000`).
 
 ## spawn
 

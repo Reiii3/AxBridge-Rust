@@ -39,7 +39,8 @@ memori di sana.
 
 ## Bagaimana melihat daftar aplikasi terpasang?
 
-Pakai `exec("pm list packages -3")`. Tidak ada `listPackages` karena jembatan native tidak tersedia di browser.
+Pakai `listPackages("user")` dari client (atau `POST /packages/list` lewat HTTP). Server menjalankan `pm` untukmu
+dengan izin root/shell, jadi bekerja dari tab browser biasa, dan `getPackagesInfo` menyertakan label aplikasi.
 Lihat [Pindah dari kernelsu](../api/migrate-from-kernelsu).
 
 ## Apakah ini resmi dari AxManager?

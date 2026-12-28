@@ -3,22 +3,22 @@
 Repo ini adalah fork migrasi dari [`Reiii3/AxBridge`](https://github.com/Reiii3/AxBridge).
 Implementasi Go terakhir disimpan sebagai baseline dan diberi tag **`go-final`**.
 
-## Status scaffold
+## Status parity
 
 | Bagian | Status |
 | --- | --- |
 | `GET /health` | selesai |
+| `GET /`, `GET /index.html` | selesai (test page dari `go-final:server/index.html`, `include_str!`) |
 | `POST /exec` | selesai (batas 1 MiB/stream, timeout 30 s / max 120 s) |
 | `POST /spawn` | selesai (NDJSON base64, timeout 300 s / max 3600 s, 16 MiB) |
-| `POST /packages/list` | berjalan; multi-user masih `--user 0` |
-| `POST /packages/info` | minimal: `pm list` + `pm dump`, label = package name |
-| CLI `serve` / `start` / `stop` / `restart` / `status` / `token` / `url` | selesai |
-| CLI daemon | selesai |
-| Test page bawaan | belum diport |
-| APK label/version reader | **TODO** (Go memakai `androidbinary`) |
+| `POST /packages/list` | selesai (multi-user via `pm list users`, filter `system`/`user`/all) |
+| `POST /packages/info` | selesai (label/versi dari APK memakai `apk-info`, locale perangkat, `versionCode` pm → APK → 0, `isSystem`, `uid`/`userId`, urut input + entri error) |
+| CLI `serve` / `start` / `stop` / `restart` / `status` / `token` / `url` / `version` | selesai (pointer `.axbridge-last-data`, hint stderr, flag `-gaya Go` dan `--gaya Rust`) |
+| Keamanan (token, Origin, Host check, content-type JSON) | selesai, mengikuti `docs/api/http.md` |
+| Client `axbridge-api` | kompatibel protokol; metadata/docs disinkron ke `npm-v1.0.1` |
 
-Kontrak HTTP mengikuti `docs/api/http.md`. Perbedaan yang diketahui ada di kolom
-"Status" di atas; endpoint yang belum lengkap tidak boleh dianggap final.
+Kontrak HTTP mengikuti `docs/api/http.md` dan perilaku referensi di tag `go-final`.
+`cargo test` menjalankan 15 unit test (keamanan request, env/timeout, parsing `pm`, locale, multi-user, CLI).
 
 ## Build
 
@@ -31,12 +31,18 @@ cargo test
 ```
 
 Token bisa juga lewat `AXBRIDGE_TOKEN`, atau dicetak/dibuat dengan
-`axbridge token`.
+`axbridge token`. Build untuk perangkat (ARM64 + ARMv7) dijalankan oleh
+workflow `.github/workflows/release.yml` pada setiap tag `v*`.
 
 ## Catatan migrasi
 
-- Kode Go tetap ada di `server/` sebagai referensi. Jangan hapus sebelum
-  endpoint Rust mencapai parity dan lolos test yang sama.
-- Binary Go lama tidak di-commit ulang; `binary/` masuk `.gitignore`.
+- Kode Go tetap ada di `server/` sebagai referensi parity. Jangan hapus sebelum
+  diputuskan sendiri.
+- Binary Go lama tidak di-commit ulang; `binary/` masuk `.gitignore` (kecuali
+  `binary/README.md` yang di-paksa dengan `git add -f`).
+- `apk-info v1.1.1` membaca `resources.arsc` dan `AndroidManifest.xml` biner.
+  AXML diparse tanpa ARSC agar resource ID mentah (`@7f........`) dipakai
+  langsung; ini menghindari salah pilih entri pada APK dengan nama resource
+  ter-redact seperti WhatsApp.
 - Untuk build ARM 32-bit, CI memakai target `armv7-linux-androideabi`
   (di Termux hanya target aarch64 yang terpasang secara default).

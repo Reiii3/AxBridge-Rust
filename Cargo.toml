@@ -1,6 +1,6 @@
 [package]
 name = "axbridge"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "Local HTTP bridge for AxManager — Rust rewrite"
@@ -11,6 +11,7 @@ name = "axbridge"
 path = "src/main.rs"
 
 [dependencies]
+apk-info = "1.1.1"
 axum = "0.8"
 base64 = "0.22"
 clap = { version = "4", features = ["derive", "env"] }

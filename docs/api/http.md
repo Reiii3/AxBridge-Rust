@@ -130,8 +130,8 @@ Content-Type: application/json
 ```
 
 `packages` may also be a single string. At most 512 names are accepted per request. The server reads the label
-and version name from the APK, so a package that is installed but whose APK cannot be read falls back to the
-package name as its label.
+and version name from the APK. Labels follow the device locale, then the app's default resources; a package that
+is installed but whose APK cannot be read falls back to the package name as its label.
 
 ## Status codes
 
